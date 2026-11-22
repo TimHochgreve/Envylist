@@ -82,10 +82,10 @@ object EnvyEngine {
     /** Chance per new envy point that a jealous task sneaks one place up. Small on purpose: only now and then. */
     fun climbChance(level: EnvyLevel): Double = when (level) {
         EnvyLevel.CALM -> 0.0
-        EnvyLevel.MILD -> 0.03
-        EnvyLevel.ANNOYED -> 0.06
-        EnvyLevel.ANGRY -> 0.10
-        EnvyLevel.OBJECTION -> 0.15
+        EnvyLevel.MILD -> 0.015
+        EnvyLevel.ANNOYED -> 0.03
+        EnvyLevel.ANGRY -> 0.05
+        EnvyLevel.OBJECTION -> 0.075
     }
 
     /** Result of [afterClosing]: the new order, the task that kicked itself to the top and those that climbed. */
