@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 /** Everything shown for one list: its tasks with derived envy, plus the settings used. */
 data class Board(
@@ -57,6 +58,7 @@ class TaskRepository(
     private val settings: SettingsRepository,
     private val scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val random: Random = Random.Default,
 ) {
     private val dao = db.taskDao()
     private val writeLock = Mutex()
@@ -173,15 +175,10 @@ class TaskRepository(
             db.withTransaction {
                 val fresh = dao.task(taskId) ?: return@withTransaction
                 if (fresh.status != task.status) return@withTransaction // changed meanwhile
-                if (next == TaskStatus.DONE) {
-                    dao.updateTask(fresh.copy(status = next, completedAt = now))
-                    dao.insertCompletion(CompletionEntity(taskId = taskId, listId = fresh.listId, timestamp = now))
-                } else {
-                    dao.updateTask(fresh.copy(status = next))
-                }
+                // Done is not final yet: the others only get jealous once the task is closed (see sweep).
+                dao.updateTask(if (next == TaskStatus.DONE) fresh.copy(status = next, completedAt = now) else fresh.copy(status = next))
             }
         }
-        if (next == TaskStatus.DONE) kickIfNeeded(task.listId)
         return CycleResult.Changed
     }
 
@@ -190,16 +187,10 @@ class TaskRepository(
     /** Ids of tasks that just shoved themselves to the top (for the little animation in the app). */
     val kicks: SharedFlow<Long> = _kicks.asSharedFlow()
 
-    private suspend fun kickIfNeeded(listId: Long) {
-        val board = board(listId)
-        val kicker = EnvyEngine.kicker(board.tasks, board.settings) ?: return
-        moveToTop(kicker.id)
-        _kicks.tryEmit(kicker.id)
-    }
-
     /**
-     * Back to open. A completion from the last few minutes is treated as a mistake and removed
-     * (everybody's envy drops again); an older one counts and the chore starts a fresh round.
+     * Back to open. Finished but not yet closed tasks never counted for envy, so nothing to take back.
+     * A completion from the last few minutes is treated as a mistake (the task keeps its own envy);
+     * an older one (e.g. restored from the archive) counts and the chore starts a fresh round.
      */
     suspend fun reset(taskId: Long) = write {
         val t = dao.task(taskId) ?: return@write
@@ -209,7 +200,7 @@ class TaskRepository(
                 TaskStatus.OPEN -> Unit
                 TaskStatus.IN_PROGRESS -> dao.updateTask(t.copy(status = TaskStatus.OPEN))
                 TaskStatus.DONE -> if (EnvyEngine.isUndo(t.completedAt, now)) {
-                    dao.deleteLatestCompletion(t.id)
+                    t.completedAt?.let { dao.deleteCompletionsSince(t.id, it) }
                     dao.updateTask(t.copy(status = TaskStatus.OPEN, completedAt = null, archivePendingAt = null))
                 } else {
                     dao.updateTask(
@@ -244,13 +235,38 @@ class TaskRepository(
         scheduleSweep()
     }
 
-    /** Archives every task whose grace period is over. Returns true if some are still pending. */
+    /**
+     * Archives every task whose grace period is over. Only now the completion counts: all other open
+     * tasks of the list get jealous (several at once if several were closed), may climb a place or
+     * kick themselves to the top. Returns true if some tasks are still pending.
+     */
     suspend fun sweep(): Boolean {
-        write {
+        val envyBefore: Map<Long, Map<Long, Int>> = write {
             val now = clock()
-            dao.archivePendingBefore(cutoff = now - CLOSE_GRACE_MS + 250, now = now)
+            val due = dao.pendingBefore(cutoff = now - CLOSE_GRACE_MS + 250)
+            if (due.isEmpty()) return@write emptyMap()
+            val before = due.map { it.listId }.distinct().associateWith { listId ->
+                board(listId).tasks.associate { it.id to it.envy }
+            }
+            db.withTransaction {
+                dao.archive(due.map { it.id }, now)
+                for (t in due) {
+                    // Count each round of a chore once (also tasks finished before this rule existed).
+                    val counted = t.completedAt != null && dao.completionsSince(t.id, t.completedAt) > 0
+                    if (!counted) dao.insertCompletion(CompletionEntity(taskId = t.id, listId = t.listId, timestamp = now))
+                }
+            }
+            before
         }
+        for ((listId, before) in envyBefore) rearrangeAfterClosing(listId, before)
         return dao.earliestPending() != null
+    }
+
+    private suspend fun rearrangeAfterClosing(listId: Long, envyBefore: Map<Long, Int>) {
+        val board = board(listId)
+        val change = EnvyEngine.afterClosing(envyBefore, board.tasks, board.settings, random) ?: return
+        write { applyOrder(listId, change.order) }
+        change.kicked?.let { _kicks.tryEmit(it) }
     }
 
     private fun scheduleSweep() {

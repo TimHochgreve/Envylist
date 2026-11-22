@@ -51,7 +51,7 @@
     <string name="envy_level2">Annoyed from</string>
     <string name="envy_level3">Really jealous from</string>
     <string name="envy_objection">Objection from</string>
-    <string name="envy_explainer">Every time you finish a task, all other unfinished tasks in the same list get one envy point. The more points, the louder they complain. From the objection level on, a task speaks up when you want to start another one first – and now and then it pushes itself to the top. Undoing an accidental tick takes the points back.</string>
+    <string name="envy_explainer">Every time you close a finished task (tick its box), all other unfinished tasks in the same list get one envy point – close several at once and they get several. The more points, the louder they complain, and now and then a jealous task sneaks one place up – the more jealous, the more often. From the objection level on, a task speaks up when you want to start another one first, and every few points it pushes itself to the top. Nothing counts before you close a task, so a mistaken tick costs nothing.</string>
 
     <string name="yield_button">Fine, you first</string>
     <string name="proceed_button">Sorry, doing it anyway</string>
@@ -73,7 +73,7 @@
     <string name="level_objection">Objection</string>
     <string name="envy_from">from %d</string>
     <string name="envy_info_watched">„%1$s“ has watched %2$d other tasks get done before it.</string>
-    <string name="envy_info_rule">Every finished task makes all other open tasks of this list a little more jealous. Finish the jealous task and it is happy again.</string>
+    <string name="envy_info_rule">Every task you close makes all other open tasks of this list a little more jealous – and jealous tasks now and then sneak one place up. Finish the jealous task and it is happy again.</string>
     <string name="envy_info_objection">From %1$d points a task objects when you start another one – and now and then pushes itself to the top.</string>
     <string name="got_it">Got it</string>
     <string name="cd_envy_info">Explain envy</string>

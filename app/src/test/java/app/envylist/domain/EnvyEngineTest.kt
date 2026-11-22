@@ -73,13 +73,59 @@ class EnvyEngineTest {
     fun longObjectingTaskKicksItselfToTheTop() {
         // objection = 20, kicks at 23, 26, ...
         val kicking = listOf(item(1, 0, position = 0), item(2, 23, position = 3), item(3, 21, position = 1))
-        assertEquals(2L, EnvyEngine.kicker(kicking, settings)?.id)
+        assertEquals(2L, EnvyEngine.kicker(mapOf(2L to 22, 3L to 20), kicking, settings)?.id)
         // not on the in-between points
-        assertNull(EnvyEngine.kicker(listOf(item(1, 0, position = 0), item(2, 22, position = 3)), settings))
+        assertNull(EnvyEngine.kicker(mapOf(2L to 21), listOf(item(1, 0, position = 0), item(2, 22, position = 3)), settings))
         // already on top → nothing to do
-        assertNull(EnvyEngine.kicker(listOf(item(2, 23, position = 0), item(1, 0, position = 1)), settings))
+        assertNull(EnvyEngine.kicker(mapOf(2L to 22), listOf(item(2, 23, position = 0), item(1, 0, position = 1)), settings))
         // exactly at the threshold it only objects, it does not kick yet
-        assertNull(EnvyEngine.kicker(listOf(item(1, 0, position = 0), item(2, 20, position = 1)), settings))
+        assertNull(EnvyEngine.kicker(mapOf(2L to 19), listOf(item(1, 0, position = 0), item(2, 20, position = 1)), settings))
+        // closing several at once jumps over a kick point: still kicks
+        assertEquals(2L, EnvyEngine.kicker(mapOf(2L to 21), listOf(item(1, 0, position = 0), item(2, 24, position = 1)), settings)?.id)
+        // no new envy → no kick, even on a kick point
+        assertNull(EnvyEngine.kicker(mapOf(2L to 23), listOf(item(1, 0, position = 0), item(2, 23, position = 1)), settings))
+    }
+
+    /** A dice that always rolls the given value. */
+    private fun dice(value: Double) = object : kotlin.random.Random() {
+        override fun nextBits(bitCount: Int) = 0
+        override fun nextDouble() = value
+    }
+
+    @Test
+    fun jealousTasksClimbOnePlaceNowAndThen() {
+        val tasks = listOf(item(1, 2, position = 0), item(2, 3, position = 1), item(3, 12, position = 2))
+        val before = mapOf(1L to 1, 2L to 2, 3L to 11)
+        // lucky roll: the annoyed task climbs exactly one place, calm tasks never move
+        val lucky = EnvyEngine.afterClosing(before, tasks, settings, dice(0.0))!!
+        assertEquals(listOf(1L, 3L, 2L), lucky.order)
+        assertEquals(setOf(3L), lucky.climbed)
+        // unlucky roll: nothing moves
+        assertNull(EnvyEngine.afterClosing(before, tasks, settings, dice(0.99)))
+        // without new envy there is nothing to roll for
+        assertNull(EnvyEngine.afterClosing(tasks.associate { it.id to it.envy }, tasks, settings, dice(0.0)))
+    }
+
+    @Test
+    fun climbingNeverPassesAMoreJealousTask() {
+        val tasks = listOf(item(1, 14, position = 0), item(2, 12, position = 1))
+        assertNull(EnvyEngine.afterClosing(mapOf(1L to 13, 2L to 11), tasks, settings, dice(0.0)))
+    }
+
+    @Test
+    fun moreJealousMeansMoreLikely() {
+        val chances = EnvyLevel.entries.map(EnvyEngine::climbChance)
+        assertEquals(chances.sorted(), chances)
+        assertEquals(0.0, chances.first(), 0.0)
+        assertTrue(chances.last() <= 0.2) // only now and then
+    }
+
+    @Test
+    fun kickBeatsClimbing() {
+        val tasks = listOf(item(1, 0, position = 0), item(2, 12, position = 1), item(3, 23, position = 2))
+        val change = EnvyEngine.afterClosing(mapOf(2L to 11, 3L to 22), tasks, settings, dice(0.0))!!
+        assertEquals(3L, change.kicked)
+        assertEquals(3L, change.order.first())
     }
 
     @Test

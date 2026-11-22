@@ -28,7 +28,7 @@
 ## What is it?
 
 Every to-do app can tick things off. Envylist gives your tasks **feelings**:
-every time you finish something, all other open tasks of the same list get a little more jealous –
+every time you close a finished task, all other open tasks of the same list get a little more jealous –
 and they let you know.
 
 | Envy | Level | The task says, for example … |
@@ -38,6 +38,7 @@ and they let you know.
 | 😤 | really jealous | "I want to speak to the manager!" |
 | 🤬 | objection | "I officially protest against 'Clean the windows'!" |
 
+Jealous tasks now and then sneak one place up the list – the more jealous, the more often.
 From the objection level on, a task speaks up **before** you start another one –
 and a task that gets ignored long enough eventually pushes itself to the top.
 So the unpleasant chores can't hide at the bottom forever.
@@ -120,8 +121,8 @@ keyPassword=...
 | `tools/icon` | Scripts that generate the app icon |
 
 Envy is not stored but derived: a task's envy is the number of completions of *other* tasks
-in its list since it was started. Undoing an accidental tick within 10 minutes also takes
-the envy of the others back.
+in its list since it was started. A completion only counts once the finished task is closed
+(moved to the archive), so an accidental tick costs nothing as long as you take it back before closing.
 
 ## License
 

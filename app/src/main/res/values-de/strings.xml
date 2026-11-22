@@ -50,7 +50,7 @@
     <string name="envy_level2">Genervt ab</string>
     <string name="envy_level3">Richtig neidisch ab</string>
     <string name="envy_objection">Einspruch ab</string>
-    <string name="envy_explainer">Jedes Mal, wenn du eine Aufgabe erledigst, bekommen alle anderen offenen Aufgaben derselben Liste einen Neidpunkt. Je mehr Punkte, desto lauter beschweren sie sich. Ab der Einspruch-Grenze meldet sich eine Aufgabe, wenn du zuerst eine andere anfangen willst – und ab und zu drängelt sie sich selbst nach oben. Versehentliches Abhaken rückgängig machen nimmt die Punkte wieder zurück.</string>
+    <string name="envy_explainer">Jedes Mal, wenn du eine erledigte Aufgabe abschließt (Kästchen abhaken), bekommen alle anderen offenen Aufgaben derselben Liste einen Neidpunkt – schließt du mehrere auf einmal ab, gleich mehrere. Je mehr Punkte, desto lauter beschweren sie sich, und ab und zu schleicht sich eine neidische Aufgabe einen Platz nach oben – je neidischer, desto öfter. Ab der Einspruch-Grenze meldet sich eine Aufgabe, wenn du zuerst eine andere anfangen willst, und alle paar Punkte drängelt sie sich ganz nach oben. Vor dem Abschließen zählt nichts, versehentliches Abhaken kostet also nichts.</string>
 
     <string name="yield_button">Na gut, du zuerst</string>
     <string name="proceed_button">Sorry, ich mach das trotzdem</string>
@@ -72,7 +72,7 @@
     <string name="level_objection">Einspruch</string>
     <string name="envy_from">ab %d</string>
     <string name="envy_info_watched">„%1$s“ hat zugesehen, wie %2$d andere Aufgaben vor ihr erledigt wurden.</string>
-    <string name="envy_info_rule">Jede erledigte Aufgabe macht alle anderen offenen Aufgaben dieser Liste ein bisschen neidischer. Erledigst du die neidische Aufgabe, ist sie wieder zufrieden.</string>
+    <string name="envy_info_rule">Jede abgeschlossene Aufgabe macht alle anderen offenen Aufgaben dieser Liste ein bisschen neidischer – und neidische Aufgaben schleichen sich ab und zu einen Platz nach oben. Erledigst du die neidische Aufgabe, ist sie wieder zufrieden.</string>
     <string name="envy_info_objection">Ab %1$d Punkten erhebt eine Aufgabe Einspruch, wenn du eine andere anfängst – und drängelt sich ab und zu selbst nach oben.</string>
     <string name="got_it">Verstanden</string>
     <string name="cd_envy_info">Neid erklären</string>

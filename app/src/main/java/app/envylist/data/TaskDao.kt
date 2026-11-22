@@ -67,8 +67,11 @@ interface TaskDao {
     @Query("SELECT COALESCE(MAX(position), -1) FROM tasks WHERE listId = :listId AND archivedAt IS NULL")
     suspend fun maxPosition(listId: Long): Int
 
-    @Query("UPDATE tasks SET archivedAt = :now, archivePendingAt = NULL WHERE archivePendingAt IS NOT NULL AND archivePendingAt <= :cutoff")
-    suspend fun archivePendingBefore(cutoff: Long, now: Long): Int
+    @Query("SELECT * FROM tasks WHERE archivePendingAt IS NOT NULL AND archivePendingAt <= :cutoff")
+    suspend fun pendingBefore(cutoff: Long): List<TaskEntity>
+
+    @Query("UPDATE tasks SET archivedAt = :now, archivePendingAt = NULL WHERE id IN (:ids)")
+    suspend fun archive(ids: List<Long>, now: Long)
 
     @Query("SELECT MIN(archivePendingAt) FROM tasks WHERE archivePendingAt IS NOT NULL")
     suspend fun earliestPending(): Long?
@@ -81,8 +84,11 @@ interface TaskDao {
     @Insert
     suspend fun insertCompletion(completion: CompletionEntity)
 
-    @Query("DELETE FROM completions WHERE id = (SELECT id FROM completions WHERE taskId = :taskId ORDER BY timestamp DESC LIMIT 1)")
-    suspend fun deleteLatestCompletion(taskId: Long)
+    @Query("SELECT COUNT(*) FROM completions WHERE taskId = :taskId AND timestamp >= :since")
+    suspend fun completionsSince(taskId: Long, since: Long): Int
+
+    @Query("DELETE FROM completions WHERE taskId = :taskId AND timestamp >= :since")
+    suspend fun deleteCompletionsSince(taskId: Long, since: Long)
 
     @Query("DELETE FROM completions WHERE listId = :listId")
     suspend fun deleteCompletionsOfList(listId: Long)
