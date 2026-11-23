@@ -106,11 +106,13 @@
     <string name="level_up_reward">Deine Erholung:</string>
     <string name="level_up_no_reward">Gönn dir was Schönes!</string>
     <string name="level_up_ok">Super!</string>
-    <string name="xp_gain">+%d XP</string>
-    <string name="xp_progress">%1$d / %2$d XP</string>
-    <string name="cd_level">Level %1$d, %2$d von %3$d XP</string>
+    <string name="cd_level">Level %d</string>
     <string name="break_enjoyed">genossen</string>
     <string name="cd_break">Erholung – antippen, wenn du sie genossen hast</string>
     <string name="help_break">Erholung: antippen, wenn genossen – beruhigt die anderen</string>
     <string name="help_level">Level-Balken: Abschließen bringt XP, neidische Aufgaben mehr</string>
+    <string name="xp_gain_small">+ XP</string>
+    <string name="xp_gain_good">+ viel XP</string>
+    <string name="xp_gain_great">+ richtig viel XP</string>
+    <string name="xp_gain_huge">+ jede Menge XP!</string>
 </resources>

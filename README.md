@@ -48,7 +48,7 @@ So the unpleasant chores can't hide at the bottom forever.
 ## Levels & breaks
 
 Envylist also has a carrot, not just a stick. Every closed task earns XP – the more jealous it was,
-the more it is worth (10 XP for a calm task, up to 38 for one that was objecting). Every 80 XP you reach
+the more it is worth. How much exactly stays a little secret: the bar just fills up. When it is full you reach
 a new level, with confetti, and a **break** pops up somewhere in your list: a green task that is simply fun,
 like *Go get an ice cream*, *Catch up with friends* or *Just chill for a while*.
 
@@ -100,7 +100,7 @@ Requires Android 8.0 or newer.
 | ⋮ | task menu: move, edit, delete |
 | 👀 😒 😤 🤬 | envy levels – tap for details |
 | 🌿 | break – tap when you enjoyed it |
-| Lv 3 ▰▰▱ | your level and XP |
+| ③ ▰▰▱ | your level – the bar fills as you close tasks |
 
 ---
 

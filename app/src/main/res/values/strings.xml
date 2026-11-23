@@ -107,11 +107,13 @@
     <string name="level_up_reward">Your break:</string>
     <string name="level_up_no_reward">Treat yourself to something nice!</string>
     <string name="level_up_ok">Great!</string>
-    <string name="xp_gain">+%d XP</string>
-    <string name="xp_progress">%1$d / %2$d XP</string>
-    <string name="cd_level">Level %1$d, %2$d of %3$d XP</string>
+    <string name="cd_level">Level %d</string>
     <string name="break_enjoyed">enjoyed</string>
     <string name="cd_break">Break – tap when you enjoyed it</string>
     <string name="help_break">Break: tap when enjoyed – it calms the others</string>
     <string name="help_level">Level bar: closing tasks earns XP, jealous ones more</string>
+    <string name="xp_gain_small">+XP</string>
+    <string name="xp_gain_good">+lots of XP</string>
+    <string name="xp_gain_great">+loads of XP</string>
+    <string name="xp_gain_huge">+tons of XP!</string>
 </resources>

@@ -208,7 +208,7 @@ private fun Header(board: Board, listId: Long, appWidgetId: Int) {
     }
 }
 
-/** Level badge and XP bar under the list name. */
+/** Level badge and bar under the list name – no numbers, the bar says enough. */
 @Composable
 private fun LevelRow(progress: Progress) {
     val context = LocalContext.current
@@ -231,11 +231,6 @@ private fun LevelRow(progress: Progress) {
             modifier = GlanceModifier.defaultWeight().height(8.dp).cornerRadius(4.dp),
             color = color(XP_PINK),
             backgroundColor = GlanceTheme.colors.secondaryContainer,
-        )
-        Spacer(GlanceModifier.width(8.dp))
-        Text(
-            text = context.getString(R.string.xp_progress, progress.xpInLevel, progress.xpPerLevel),
-            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
         )
     }
 }

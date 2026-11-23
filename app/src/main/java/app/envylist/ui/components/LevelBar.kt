@@ -1,19 +1,18 @@
 package app.envylist.ui.components
 
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkHorizontally
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,7 +47,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.envylist.R
@@ -62,8 +59,9 @@ import kotlin.math.abs
 val XpGradient = listOf(Color(0xFF7C4DFF), Color(0xFFD45DD8), Color(0xFFFF8A65), Color(0xFFFFC857))
 
 /**
- * The player's level: a badge, a glossy gradient bar and the XP count.
- * Gains fill the bar with a spring and flash "+16 XP"; a level-up fills it to the brim,
+ * The player's level: a badge and a glossy gradient bar – deliberately without numbers,
+ * how close the next level is stays a little mysterious. Gains fill the bar with a spring,
+ * send the gleam over it and flash a word ("+lots of XP"); a level-up fills it to the brim,
  * pops the badge and starts again from the left.
  */
 @Composable
@@ -93,7 +91,7 @@ fun LevelBar(progress: Progress, modifier: Modifier = Modifier) {
     }
     LaunchedEffect(gain) {
         if (gain != null) {
-            delay(1_600)
+            delay(1_800)
             gain = null
         }
     }
@@ -110,7 +108,7 @@ fun LevelBar(progress: Progress, modifier: Modifier = Modifier) {
         }
     }
 
-    val description = stringResource(R.string.cd_level, progress.level, progress.xpInLevel, progress.xpPerLevel)
+    val description = stringResource(R.string.cd_level, progress.level)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -171,34 +169,30 @@ fun LevelBar(progress: Progress, modifier: Modifier = Modifier) {
                 }
             }
         }
-        Spacer(Modifier.width(10.dp))
-        AnimatedContent(
-            targetState = gain,
-            transitionSpec = {
-                (slideInVertically { it } + fadeIn() + scaleIn(initialScale = 0.6f))
-                    .togetherWith(slideOutVertically { -it } + fadeOut())
-            },
-            label = "xpLabel",
-            modifier = Modifier.widthIn(min = 64.dp),
-        ) { g ->
-            if (g != null) {
-                Text(
-                    stringResource(R.string.xp_gain, g),
-                    color = XpGradient[1],
-                    fontWeight = FontWeight.Black,
-                    style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.End,
-                )
-            } else {
-                Text(
-                    stringResource(R.string.xp_progress, progress.xpInLevel, progress.xpPerLevel),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium,
-                    textAlign = TextAlign.End,
-                )
-            }
+        // Earned XP flashes as a word instead of a number – the bar says the rest.
+        AnimatedVisibility(
+            visible = gain != null,
+            enter = expandHorizontally() + fadeIn() + scaleIn(initialScale = 0.6f),
+            exit = shrinkHorizontally() + fadeOut(),
+        ) {
+            Text(
+                stringResource(gainWord(gain ?: 0)),
+                color = XpGradient[1],
+                fontWeight = FontWeight.Black,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 10.dp),
+            )
         }
     }
+}
+
+/** How a gain is put into words: a calm task is "+XP", a big clean-up "+tons of XP!". */
+private fun gainWord(xp: Int): Int = when {
+    xp >= 60 -> R.string.xp_gain_huge
+    xp >= 30 -> R.string.xp_gain_great
+    xp >= 15 -> R.string.xp_gain_good
+    else -> R.string.xp_gain_small
 }
 
 private const val GLEAM_HIDDEN = -1f
