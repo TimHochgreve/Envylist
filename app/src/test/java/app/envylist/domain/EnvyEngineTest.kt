@@ -14,6 +14,7 @@ class EnvyEngineTest {
         TaskItem(
             id = id, listId = 1, title = "t$id", color = 0, status = status, position = position,
             envy = envy, level = EnvyEngine.level(envy, settings), archivePending = false, completedAt = null,
+            thresholds = settings.average,
         )
 
     @Test
@@ -54,19 +55,19 @@ class EnvyEngineTest {
     @Test
     fun mostEnviousOtherTaskObjects() {
         val tasks = listOf(item(1, 0), item(2, 21), item(3, 25), item(4, 30, TaskStatus.DONE))
-        assertEquals(3L, EnvyEngine.objector(1, tasks, settings)?.id)
+        assertEquals(3L, EnvyEngine.objector(1, tasks, settings, chance = 1.0)?.id)
         // a task that is itself at objection level may always be completed, nobody complains
-        assertNull(EnvyEngine.objector(3, tasks, settings))
-        assertNull(EnvyEngine.objector(2, tasks, settings))
-        assertNull(EnvyEngine.objector(1, tasks, settings.copy(enabled = false)))
-        assertNull(EnvyEngine.objector(1, listOf(item(1, 0), item(2, 19)), settings))
+        assertNull(EnvyEngine.objector(3, tasks, settings, chance = 1.0))
+        assertNull(EnvyEngine.objector(2, tasks, settings, chance = 1.0))
+        assertNull(EnvyEngine.objector(1, tasks, settings.copy(enabled = false), chance = 1.0))
+        assertNull(EnvyEngine.objector(1, listOf(item(1, 0), item(2, 19)), settings, chance = 1.0))
     }
 
     @Test
     fun objectionOnlyOnceWhenStartingAnotherTask() {
         val tasks = listOf(item(1, 0, TaskStatus.OPEN), item(2, 0, TaskStatus.IN_PROGRESS), item(3, 22))
-        assertEquals(3L, EnvyEngine.wouldObject(tasks[0], tasks, settings)?.id) // starting → complains
-        assertNull(EnvyEngine.wouldObject(tasks[1], tasks, settings))            // finishing → no second time
+        assertEquals(3L, EnvyEngine.wouldObject(tasks[0], tasks, settings, chance = 1.0)?.id) // starting → complains
+        assertNull(EnvyEngine.wouldObject(tasks[1], tasks, settings, chance = 1.0))            // finishing → no second time
     }
 
     @Test
@@ -126,6 +127,58 @@ class EnvyEngineTest {
         val change = EnvyEngine.afterClosing(mapOf(2L to 11, 3L to 22), tasks, settings, dice(0.0))!!
         assertEquals(3L, change.kicked)
         assertEquals(3L, change.order.first())
+    }
+
+    @Test
+    fun objectionsOnlyNowAndThen() {
+        // about one in five situations (task pair + envy) leads to a complaint, and the same situation decides the same
+        var complaints = 0
+        for (envy in 20 until 70) for (other in 100L until 140L) {
+            val tasks = listOf(item(1, envy), item(other, 0))
+            val first = EnvyEngine.objector(other, tasks, settings)
+            assertEquals(first, EnvyEngine.objector(other, tasks, settings))
+            if (first != null) complaints++
+        }
+        val share = complaints / 2000.0
+        assertTrue("share was $share", share in 0.15..0.25)
+    }
+
+    @Test
+    fun everyTaskRollsItsOwnChainOfLevels() {
+        val s = EnvySettings() // steps of 10
+        val all = (1L..500L).map { EnvyEngine.thresholdsFor(it, baseline = 1_000L, settings = s) }
+        for (t in all) {
+            val steps = listOf(t.level1, t.level2 - t.level1, t.level3 - t.level2, t.objection - t.level3)
+            steps.forEach { assertTrue("step $it", it in 5..15) } // each level 5–15 more than the previous one
+        }
+        // extremes of the chain: 5/10/15/20 … 15/30/45/60, and the tasks really differ
+        assertTrue(all.minOf { it.objection } >= 20 && all.maxOf { it.objection } <= 60)
+        assertTrue(all.map { it.level1 }.distinct().size > 5)
+        // stable for the same round, re-rolled for a new round
+        assertEquals(EnvyEngine.thresholdsFor(7, 1_000L, s), EnvyEngine.thresholdsFor(7, 1_000L, s))
+        assertTrue((1L..20L).any { EnvyEngine.thresholdsFor(7, 1_000L, s) != EnvyEngine.thresholdsFor(7, 1_000L + it, s) })
+        // small steps never become zero
+        val tiny = EnvyEngine.thresholdsFor(3, 0L, EnvySettings(level1 = 1, level2 = 2, level3 = 3, objection = 4))
+        assertTrue(tiny.level1 >= 1 && tiny.level2 > tiny.level1 && tiny.objection > tiny.level3)
+    }
+
+    @Test
+    fun personalThresholdsDecideTheLevel() {
+        val t = Thresholds(level1 = 7, level2 = 12, level3 = 25, objection = 31)
+        assertEquals(EnvyLevel.CALM, EnvyEngine.level(6, settings, t))
+        assertEquals(EnvyLevel.MILD, EnvyEngine.level(7, settings, t))
+        assertEquals(EnvyLevel.ANGRY, EnvyEngine.level(30, settings, t))
+        assertEquals(EnvyLevel.OBJECTION, EnvyEngine.level(31, settings, t))
+    }
+
+    @Test
+    fun placingPutsTheTaskWhereTheTappedRowIs() {
+        val ids = listOf(1L, 2L, 3L, 4L, 5L)
+        assertEquals(listOf(1L, 3L, 4L, 2L, 5L), EnvyEngine.moveTo(ids, 2, 4)) // down: below 4
+        assertEquals(listOf(4L, 1L, 2L, 3L, 5L), EnvyEngine.moveTo(ids, 4, 1)) // up: above 1 = top
+        assertEquals(listOf(2L, 3L, 4L, 5L, 1L), EnvyEngine.moveTo(ids, 1, 5)) // to the very bottom
+        assertEquals(ids, EnvyEngine.moveTo(ids, 3, 3))
+        assertEquals(ids, EnvyEngine.moveTo(ids, 3, 99))
     }
 
     @Test

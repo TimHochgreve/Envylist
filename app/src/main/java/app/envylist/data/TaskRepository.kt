@@ -19,6 +19,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
@@ -299,6 +302,30 @@ class TaskRepository(
 
     // --- ordering ---
 
+    /** A task picked in the widget, waiting for a tap on its new place. */
+    data class Placing(val taskId: Long, val listId: Long)
+
+    private val _placing = MutableStateFlow<Placing?>(null)
+    val placing: StateFlow<Placing?> = _placing.asStateFlow()
+
+    /** Widget move mode: the next tap on a row decides where [taskId] goes. */
+    suspend fun startPlacing(taskId: Long) {
+        val t = dao.task(taskId) ?: return
+        _placing.value = Placing(t.id, t.listId)
+        refreshWidgets()
+    }
+
+    suspend fun cancelPlacing() {
+        _placing.value = null
+        refreshWidgets()
+    }
+
+    /** Puts [taskId] where [targetId] is now and leaves move mode. */
+    suspend fun placeAt(taskId: Long, targetId: Long) {
+        _placing.value = null
+        reorderWith(taskId) { ids -> EnvyEngine.moveTo(ids, taskId, targetId) }
+    }
+
     suspend fun moveToTop(taskId: Long) = reorderWith(taskId) { ids -> EnvyEngine.moveToTop(ids, taskId) }
 
     suspend fun moveBy(taskId: Long, delta: Int) = reorderWith(taskId) { ids -> EnvyEngine.moveBy(ids, taskId, delta) }
@@ -340,6 +367,7 @@ class TaskRepository(
             val events = completions.map { Completion(it.taskId, it.timestamp) }
             return tasks.map { t ->
                 val envy = EnvyEngine.envyOf(t.id, t.status, t.envyBaseline, events)
+                val thresholds = EnvyEngine.thresholdsFor(t.id, t.envyBaseline, s)
                 TaskItem(
                     id = t.id,
                     listId = t.listId,
@@ -348,9 +376,10 @@ class TaskRepository(
                     status = t.status,
                     position = t.position,
                     envy = envy,
-                    level = EnvyEngine.level(envy, s),
+                    level = EnvyEngine.level(envy, s, thresholds),
                     archivePending = t.archivePendingAt != null,
                     completedAt = t.completedAt,
+                    thresholds = thresholds,
                 )
             }
         }

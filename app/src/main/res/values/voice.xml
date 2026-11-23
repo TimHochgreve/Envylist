@@ -69,20 +69,20 @@
         <item>Red card for everyone else! 🤬</item>
     </string-array>
 
-    <!-- Objection dialog: %1$d = envy points, %2$s = the task you want to start -->
+    <!-- Objection dialog: %1$s = the task you want to start -->
     <string-array name="envy_objection_long">
-        <item>Hold on! I\'ve been waiting for %1$d finished tasks – and now „%2$s“ gets to go before me?!</item>
-        <item>Seriously? %1$d tasks have already overtaken me. And „%2$s“ jumps the queue again?</item>
-        <item>I watched %1$d times. Not again! „%2$s“ can wait – it\'s MY turn! 😤</item>
-        <item>„%2$s“?! Really?! I\'ve been standing here for %1$d rounds and get ignored! 🤬</item>
-        <item>Stop! Before you start „%2$s“: you\'ve passed me over %1$d times. Enough!</item>
-        <item>Do you know how it feels not to be picked %1$d times? And now „%2$s“ too? 😢</item>
-        <item>I bit my tongue %1$d times. But „%2$s“ is where I draw the line! 😡</item>
-        <item>Just so we\'re clear: %1$d tasks before me. „%2$s“ would be one more. 🤬</item>
-        <item>Hello?! I\'m still here! For %1$d tasks! What\'s with „%2$s“?</item>
-        <item>I officially protest against „%2$s“! Waiting time: %1$d tasks. Outrageous! 🪧</item>
-        <item>„%2$s“ just cut in line and I\'ve been waiting %1$d rounds. Just saying. 😤</item>
-        <item>You\'re about to make a big mistake. I waited %1$d times. Choose wisely. 🤨</item>
+        <item>Hold on! I\'ve been waiting forever – and now „%1$s“ gets to go before me?!</item>
+        <item>Seriously? Everybody overtakes me. And „%1$s“ jumps the queue again?</item>
+        <item>I watched and watched. Not again! „%1$s“ can wait – it\'s MY turn! 😤</item>
+        <item>„%1$s“?! Really?! I\'ve been standing here for ages and get ignored! 🤬</item>
+        <item>Stop! Before you start „%1$s“: you\'ve passed me over again and again. Enough!</item>
+        <item>Do you know how it feels never to be picked? And now „%1$s“ too? 😢</item>
+        <item>I bit my tongue so many times. But „%1$s“ is where I draw the line! 😡</item>
+        <item>Just so we\'re clear: everyone went before me. „%1$s“ would be one more. 🤬</item>
+        <item>Hello?! I\'m still here! What\'s with „%1$s“?</item>
+        <item>I officially protest against „%1$s“! Waiting time: way too long. Outrageous! 🪧</item>
+        <item>„%1$s“ just cut in line and I\'ve been waiting round after round. Just saying. 😤</item>
+        <item>You\'re about to make a big mistake. I\'ve waited long enough. Choose wisely. 🤨</item>
     </string-array>
 
     <!-- Kick: the task shoves itself to the top -->

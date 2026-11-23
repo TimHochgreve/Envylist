@@ -53,13 +53,16 @@ import androidx.glance.unit.ColorProvider
 import app.envylist.R
 import app.envylist.container
 import app.envylist.data.Board
+import app.envylist.data.TaskRepository.Placing
 import app.envylist.domain.EnvyLevel
 import app.envylist.domain.EnvyVoice
 import app.envylist.domain.TaskItem
 import app.envylist.domain.TaskPalette
 import app.envylist.domain.TaskStatus
+import app.envylist.widget.actions.CancelPlacingAction
 import app.envylist.widget.actions.CloseAllDoneAction
 import app.envylist.widget.actions.CycleStatusAction
+import app.envylist.widget.actions.PlaceTaskAction
 import app.envylist.widget.actions.ResetAction
 import app.envylist.widget.actions.ToggleCloseAction
 import app.envylist.widget.actions.WidgetKeys
@@ -85,8 +88,9 @@ class TaskListWidget : GlanceAppWidget() {
             val listId = currentState<Preferences>()[ListIdKey] ?: fallbackListId
             val board by remember(listId) { repo.observeBoard(listId) }.collectAsState(initial = null)
             val bottomInset by remember { context.container.settings.widgetBottomInset }.collectAsState(initial = 0)
+            val placing by repo.placing.collectAsState()
             GlanceTheme {
-                WidgetBody(board, listId, appWidgetId, bottomInset)
+                WidgetBody(board, listId, appWidgetId, bottomInset, placing)
             }
         }
     }
@@ -102,8 +106,10 @@ private fun color(argb: Int, alpha: Float = 1f): ColorProvider {
 }
 
 @Composable
-private fun WidgetBody(board: Board?, listId: Long, appWidgetId: Int, bottomInset: Int) {
+private fun WidgetBody(board: Board?, listId: Long, appWidgetId: Int, bottomInset: Int, placing: Placing?) {
     val context = LocalContext.current
+    // Move mode only applies to the list the picked task lives in.
+    val moving = placing?.takeIf { it.listId == listId }?.let { p -> board?.tasks?.firstOrNull { it.id == p.taskId } }
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -120,7 +126,7 @@ private fun WidgetBody(board: Board?, listId: Long, appWidgetId: Int, bottomInse
                     .clickable(actionStartActivity(WidgetIntents.configure(context, appWidgetId))),
             )
             else -> {
-                Header(board, listId, appWidgetId)
+                if (moving != null) PlacingHeader(moving) else Header(board, listId, appWidgetId)
                 Spacer(GlanceModifier.height(6.dp))
                 if (board.tasks.isEmpty()) {
                     Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
@@ -132,12 +138,12 @@ private fun WidgetBody(board: Board?, listId: Long, appWidgetId: Int, bottomInse
                 } else {
                     LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
                         items(board.tasks, itemId = { it.id }) { task ->
-                            TaskRow(task, board)
+                            TaskRow(task, board, moving)
                         }
                     }
                 }
                 Spacer(GlanceModifier.height(6.dp))
-                AddBar(listId)
+                if (moving != null) CancelPlacingBar() else AddBar(listId)
             }
         }
     }
@@ -183,6 +189,63 @@ private fun Header(board: Board, listId: Long, appWidgetId: Int) {
                 tint = if (board.anyPending) color(GLOW_GREEN) else GlanceTheme.colors.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** Move mode: says which task is being moved and how to drop it. */
+@Composable
+private fun PlacingHeader(moving: TaskItem) {
+    val context = LocalContext.current
+    Row(
+        modifier = GlanceModifier.fillMaxWidth().cornerRadius(14.dp)
+            .background(GlanceTheme.colors.primaryContainer)
+            .padding(start = 10.dp, top = 6.dp, bottom = 6.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_drag),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer),
+            modifier = GlanceModifier.size(20.dp),
+        )
+        Spacer(GlanceModifier.width(8.dp))
+        Text(
+            text = context.getString(R.string.move_banner, moving.title),
+            maxLines = 2,
+            style = TextStyle(color = GlanceTheme.colors.onPrimaryContainer, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            modifier = GlanceModifier.defaultWeight(),
+        )
+        HeaderIcon(
+            R.drawable.ic_close, R.string.cancel,
+            actionRunCallback<CancelPlacingAction>(),
+            tint = GlanceTheme.colors.onPrimaryContainer,
+        )
+    }
+}
+
+/** Move mode: the bottom bar becomes a big cancel button. */
+@Composable
+private fun CancelPlacingBar() {
+    val context = LocalContext.current
+    Row(
+        modifier = GlanceModifier.fillMaxWidth().height(48.dp).cornerRadius(24.dp)
+            .background(GlanceTheme.colors.secondaryContainer)
+            .clickable(actionRunCallback<CancelPlacingAction>())
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_close),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer),
+            modifier = GlanceModifier.size(20.dp),
+        )
+        Spacer(GlanceModifier.width(8.dp))
+        Text(
+            text = context.getString(R.string.cancel),
+            style = TextStyle(color = GlanceTheme.colors.onSecondaryContainer, fontSize = 15.sp),
+        )
     }
 }
 
@@ -233,12 +296,21 @@ private fun HeaderIcon(icon: Int, description: Int, action: Action, tint: ColorP
 }
 
 @Composable
-private fun TaskRow(task: TaskItem, board: Board) {
+private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
     val context = LocalContext.current
     val done = task.status == TaskStatus.DONE
+    // Move mode: every tap on a row means "put it here"; tapping the picked task itself cancels.
+    val placeAction: Action? = when {
+        moving == null -> null
+        moving.id == task.id -> actionRunCallback<CancelPlacingAction>()
+        else -> actionRunCallback<PlaceTaskAction>(
+            actionParametersOf(WidgetKeys.TaskId to moving.id, WidgetKeys.TargetId to task.id),
+        )
+    }
     // Calm base colour; only urgency (envy) adds colour.
     val urgency = TaskPalette.rowTint(task.level)
     val rowColor = when {
+        moving?.id == task.id -> color(MOVE_ACCENT, 0.45f)
         task.archivePending -> color(GLOW_GREEN, 0.45f)
         done -> GlanceTheme.colors.surface
         urgency != null -> color(urgency, 0.30f)
@@ -247,6 +319,7 @@ private fun TaskRow(task: TaskItem, board: Board) {
     // Completing while another task objects opens the objection dialog instead.
     val objector = board.objectorFor(task)
     val mainAction: Action? = when {
+        placeAction != null -> placeAction
         done -> null
         objector != null -> actionStartActivity(WidgetIntents.envyPrompt(context, task.id, objector.id))
         else -> actionRunCallback<CycleStatusAction>(actionParametersOf(WidgetKeys.TaskId to task.id))
@@ -261,7 +334,7 @@ private fun TaskRow(task: TaskItem, board: Board) {
             // ⋮ → actions (move to top, edit, reset, delete)
             Box(
                 modifier = GlanceModifier.size(width = 30.dp, height = 44.dp)
-                    .clickable(actionStartActivity(WidgetIntents.taskActions(context, task.id))),
+                    .clickable(placeAction ?: actionStartActivity(WidgetIntents.taskActions(context, task.id))),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
@@ -303,19 +376,21 @@ private fun TaskRow(task: TaskItem, board: Board) {
                 }
             }
 
-            if (task.level != EnvyLevel.CALM) EnvyBadge(task, actionStartActivity(WidgetIntents.envyInfo(context, task.id)))
+            if (task.level != EnvyLevel.CALM) {
+                EnvyBadge(task, placeAction ?: actionStartActivity(WidgetIntents.envyInfo(context, task.id)))
+            }
 
             if (done) {
                 RowIcon(
                     R.drawable.ic_reset, R.string.cd_reset,
-                    actionRunCallback<ResetAction>(actionParametersOf(WidgetKeys.TaskId to task.id)),
+                    placeAction ?: actionRunCallback<ResetAction>(actionParametersOf(WidgetKeys.TaskId to task.id)),
                     GlanceTheme.colors.onSurfaceVariant,
                     size = 18,
                 )
                 RowIcon(
                     if (task.archivePending) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_empty,
                     R.string.cd_close_task,
-                    actionRunCallback<ToggleCloseAction>(actionParametersOf(WidgetKeys.TaskId to task.id)),
+                    placeAction ?: actionRunCallback<ToggleCloseAction>(actionParametersOf(WidgetKeys.TaskId to task.id)),
                     if (task.archivePending) color(GLOW_GREEN) else GlanceTheme.colors.onSurface,
                     size = 24,
                 )
@@ -350,7 +425,7 @@ private fun EnvyBadge(task: TaskItem, onClick: Action) {
             .padding(horizontal = 7.dp, vertical = 3.dp),
     ) {
         Text(
-            text = "${TaskPalette.envyEmoji(task.level)} ${task.envy}",
+            text = TaskPalette.envyEmoji(task.level),
             style = TextStyle(
                 color = color(TaskPalette.onEnvyColor(task.level)),
                 fontSize = 12.sp,
@@ -376,3 +451,4 @@ private fun RowIcon(icon: Int, description: Int, action: Action, tint: ColorProv
 internal const val GLOW_GREEN = 0xFF43C463.toInt()
 internal const val DONE_GREEN = 0xFF2E9E5B.toInt()
 internal const val PROGRESS_YELLOW = 0xFFFFB300.toInt()
+internal const val MOVE_ACCENT = 0xFF8E6CEF.toInt()

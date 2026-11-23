@@ -109,7 +109,7 @@ fun ObjectionContent(objector: TaskItem, task: TaskItem, onYield: () -> Unit, on
         Column {
             Text(objector.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
-                stringResource(R.string.envy_points, objector.envy),
+                stringResource(levelName(objector.level)),
                 style = MaterialTheme.typography.labelLarge,
                 color = Color(TaskPalette.envyColor(objector.level)),
             )
@@ -146,6 +146,8 @@ fun TaskEditorContent(
     onReset: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
+    /** Widget only (the app has drag & drop): pick the task, then tap its new place in the widget. */
+    onPickPlace: (() -> Unit)? = null,
 ) {
     var title by remember { mutableStateOf(task.title) }
     var color by remember { mutableIntStateOf(task.color) }
@@ -173,6 +175,14 @@ fun TaskEditorContent(
         }
         OutlinedButton(onClick = { onMove(+1) }) {
             Icon(painterResource(R.drawable.ic_arrow_down), contentDescription = stringResource(R.string.move_down), modifier = Modifier.size(18.dp))
+        }
+    }
+    if (onPickPlace != null) {
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = { onSave(title, color); onPickPlace() }, modifier = Modifier.fillMaxWidth()) {
+            Icon(painterResource(R.drawable.ic_drag), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.move_pick), maxLines = 1)
         }
     }
     if (task.status != TaskStatus.OPEN) {

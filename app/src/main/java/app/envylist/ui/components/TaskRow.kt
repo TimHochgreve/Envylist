@@ -211,7 +211,7 @@ fun EnvyBadge(task: TaskItem, onClick: () -> Unit) {
             .padding(horizontal = 8.dp, vertical = 5.dp),
     ) {
         Text(
-            text = "${TaskPalette.envyEmoji(task.level)} ${task.envy}",
+            text = TaskPalette.envyEmoji(task.level),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             color = Color(TaskPalette.onEnvyColor(task.level)),
         )

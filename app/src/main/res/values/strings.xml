@@ -38,20 +38,21 @@
     <string name="move_top">To the top</string>
     <string name="move_up">Up</string>
     <string name="move_down">Down</string>
+    <string name="move_pick">Move – tap the new spot</string>
+    <string name="move_banner">Moving „%s“ – tap where it should go</string>
     <string name="reset">Reset</string>
     <string name="edit_task">Edit task</string>
     <string name="task_title">Title</string>
     <string name="color">Colour</string>
     <string name="choose_list">Choose list</string>
-    <string name="envy_points">Envy: %d</string>
 
     <string name="envy_enabled">Envy mode</string>
     <string name="envy_enabled_desc">Tasks get jealous when others are finished before them.</string>
-    <string name="envy_level1">Slightly jealous from</string>
-    <string name="envy_level2">Annoyed from</string>
-    <string name="envy_level3">Really jealous from</string>
-    <string name="envy_objection">Objection from</string>
-    <string name="envy_explainer">Every time you close a finished task (tick its box), all other unfinished tasks in the same list get one envy point – close several at once and they get several. The more points, the louder they complain, and now and then a jealous task sneaks one place up – the more jealous, the more often. From the objection level on, a task speaks up when you want to start another one first, and every few points it pushes itself to the top. Nothing counts before you close a task, so a mistaken tick costs nothing.</string>
+    <string name="envy_level1">Slightly jealous after about</string>
+    <string name="envy_level2">Annoyed after about</string>
+    <string name="envy_level3">Really jealous after about</string>
+    <string name="envy_objection">Objection after about</string>
+    <string name="envy_explainer">Every time you close a finished task (tick its box), all other unfinished tasks in the same list get a little more jealous – close several at once and they get jealous several times. Every task has its own temper: for each next level it needs between half and one and a half times the step set above, rolled anew for every level (a step of 10 means 5 to 15 more), so tasks added together do not all complain in sync. Now and then a jealous task sneaks one place up – the more jealous, the more often. On the highest level a task sometimes objects when you start another one first, and every so often it pushes itself to the top. Nothing counts before you close a task, so a mistaken tick costs nothing.</string>
 
     <string name="yield_button">Fine, you first</string>
     <string name="proceed_button">Sorry, doing it anyway</string>
@@ -71,10 +72,10 @@
     <string name="level_annoyed">Annoyed</string>
     <string name="level_angry">Really jealous</string>
     <string name="level_objection">Objection</string>
-    <string name="envy_from">from %d</string>
-    <string name="envy_info_watched">„%1$s“ has watched %2$d other tasks get done before it.</string>
+    <string name="envy_from">about %d</string>
+    <string name="envy_info_watched">„%1$s“ has watched other tasks get done before it.</string>
     <string name="envy_info_rule">Every task you close makes all other open tasks of this list a little more jealous – and jealous tasks now and then sneak one place up. Finish the jealous task and it is happy again.</string>
-    <string name="envy_info_objection">From %1$d points a task objects when you start another one – and now and then pushes itself to the top.</string>
+    <string name="envy_info_objection">On the highest level a task now and then objects when you start another one – and every so often it pushes itself to the top.</string>
     <string name="got_it">Got it</string>
     <string name="cd_envy_info">Explain envy</string>
     <string name="help">What the symbols mean</string>
@@ -83,7 +84,7 @@
     <string name="help_done">Done</string>
     <string name="help_reset">Reset (or long-press the task)</string>
     <string name="help_close">Close: glows briefly and moves to the archive. Tap again to undo.</string>
-    <string name="help_more">Task menu: move to top, edit, delete</string>
+    <string name="help_more">Task menu: move, edit, delete</string>
     <string name="help_drag">Press and drag to reorder</string>
     <string name="help_archive">Archive: everything you got done</string>
     <string name="help_envy">Envy levels – tap for details</string>

@@ -1,5 +1,8 @@
 package app.envylist.domain
 
+import kotlin.math.roundToInt
+import kotlin.random.Random
+
 /**
  * Pure rules of the envy game.
  *
@@ -18,14 +21,42 @@ object EnvyEngine {
         return completions.count { it.taskId != taskId && it.timestamp > baseline }
     }
 
-    fun level(envy: Int, settings: EnvySettings): EnvyLevel = when {
+    fun level(envy: Int, settings: EnvySettings, thresholds: Thresholds = settings.average): EnvyLevel = when {
         !settings.enabled -> EnvyLevel.CALM
-        envy >= settings.objection -> EnvyLevel.OBJECTION
-        envy >= settings.level3 -> EnvyLevel.ANGRY
-        envy >= settings.level2 -> EnvyLevel.ANNOYED
-        envy >= settings.level1 -> EnvyLevel.MILD
+        envy >= thresholds.objection -> EnvyLevel.OBJECTION
+        envy >= thresholds.level3 -> EnvyLevel.ANGRY
+        envy >= thresholds.level2 -> EnvyLevel.ANNOYED
+        envy >= thresholds.level1 -> EnvyLevel.MILD
         else -> EnvyLevel.CALM
     }
+
+    /** Each step between two levels may be this much shorter or longer for a given task (0.5 = ±50 %). */
+    const val STEP_VARIANCE = 0.5
+
+    /**
+     * A task's own schedule, rolled once from its id and the start of its current round: every step
+     * between two levels is the user's step ±[STEP_VARIANCE] (a step of 10 becomes 5–15). Tasks added
+     * together therefore don't all get jealous in sync. Stable across redraws, re-rolled when a chore
+     * starts a fresh round.
+     */
+    fun thresholdsFor(taskId: Long, baseline: Long, settings: EnvySettings): Thresholds {
+        val random = Random(taskId * 1_000_003L xor baseline)
+        val targets = listOf(settings.level1, settings.level2, settings.level3, settings.objection)
+        var previousTarget = 0
+        var reached = 0
+        val rolled = targets.map { target ->
+            val step = (target - previousTarget).coerceAtLeast(1)
+            previousTarget = target
+            val low = (step * (1 - STEP_VARIANCE)).roundToInt().coerceAtLeast(1)
+            val high = (step * (1 + STEP_VARIANCE)).roundToInt().coerceAtLeast(low)
+            reached += random.nextInt(low, high + 1)
+            reached
+        }
+        return Thresholds(rolled[0], rolled[1], rolled[2], rolled[3])
+    }
+
+    /** Share of the times a task at objection level actually speaks up. Rarely enough not to nag. */
+    const val OBJECTION_CHANCE = 0.2
 
     /** Next status for a tap; `null` means a tap does nothing (done tasks need an explicit reset). */
     fun nextStatus(current: TaskStatus): TaskStatus? = when (current) {
@@ -38,30 +69,51 @@ object EnvyEngine {
      * The task that raises an objection when [taskId] is about to be completed,
      * i.e. the most envious other unfinished task at or above the objection threshold.
      */
-    fun objector(taskId: Long, tasks: List<TaskItem>, settings: EnvySettings): TaskItem? {
+    fun objector(
+        taskId: Long,
+        tasks: List<TaskItem>,
+        settings: EnvySettings,
+        chance: Double = OBJECTION_CHANCE,
+    ): TaskItem? {
         if (!settings.enabled) return null
         // Finishing a task that is itself at objection level is always fine: nobody complains.
         val self = tasks.firstOrNull { it.id == taskId }
-        if (self != null && self.envy >= settings.objection) return null
-        return tasks
-            .filter { it.id != taskId && it.status != TaskStatus.DONE && it.envy >= settings.objection }
+        if (self != null && self.level == EnvyLevel.OBJECTION) return null
+        val candidate = tasks
+            .filter { it.id != taskId && it.status != TaskStatus.DONE && it.level == EnvyLevel.OBJECTION }
             .sortedWith(compareByDescending<TaskItem> { it.envy }.thenBy { it.position })
-            .firstOrNull()
+            .firstOrNull() ?: return null
+        return if (speaksUp(candidate, taskId, chance)) candidate else null
+    }
+
+    /**
+     * Whether [objector] complains about [taskId] right now. Decided by a dice that stays the same
+     * until something is closed again, so the widget (which decides when drawing) and the app agree.
+     */
+    private fun speaksUp(objector: TaskItem, taskId: Long, chance: Double): Boolean {
+        if (chance >= 1.0) return true
+        val seed = objector.id * 7_919L + taskId * 104_729L + objector.envy * 1_299_709L
+        return Random(seed).nextDouble() < chance
     }
 
     /**
      * Whether tapping [task] would *start* it while another task objects. Jealous tasks complain once,
      * when you begin working on something else, not again when you finish it.
      */
-    fun wouldObject(task: TaskItem, tasks: List<TaskItem>, settings: EnvySettings): TaskItem? =
-        if (nextStatus(task.status) == TaskStatus.IN_PROGRESS) objector(task.id, tasks, settings) else null
+    fun wouldObject(
+        task: TaskItem,
+        tasks: List<TaskItem>,
+        settings: EnvySettings,
+        chance: Double = OBJECTION_CHANCE,
+    ): TaskItem? =
+        if (nextStatus(task.status) == TaskStatus.IN_PROGRESS) objector(task.id, tasks, settings, chance) else null
 
     /** A task this many points beyond the objection level pushes itself to the top again. */
     const val KICK_EVERY = 3
 
     /** How many kicks a task has "earned" with this much envy (one every [KICK_EVERY] points past objection). */
-    private fun kickStep(envy: Int, settings: EnvySettings): Int =
-        if (envy > settings.objection) (envy - settings.objection) / KICK_EVERY else 0
+    private fun kickStep(envy: Int, objectionAt: Int): Int =
+        if (envy > objectionAt) (envy - objectionAt) / KICK_EVERY else 0
 
     /**
      * After tasks were closed: the most envious task that just passed one of its kick points
@@ -72,7 +124,7 @@ object EnvyEngine {
         if (!settings.enabled) return null
         val candidate = tasks
             .filter { it.status != TaskStatus.DONE }
-            .filter { kickStep(it.envy, settings) > kickStep(envyBefore[it.id] ?: it.envy, settings) }
+            .filter { kickStep(it.envy, it.thresholds.objection) > kickStep(envyBefore[it.id] ?: it.envy, it.thresholds.objection) }
             .sortedWith(compareByDescending<TaskItem> { it.envy }.thenBy { it.position })
             .firstOrNull() ?: return null
         val first = tasks.minByOrNull { it.position }
@@ -101,7 +153,7 @@ object EnvyEngine {
         envyBefore: Map<Long, Int>,
         tasks: List<TaskItem>,
         settings: EnvySettings,
-        random: kotlin.random.Random,
+        random: Random,
     ): Rearrangement? {
         if (!settings.enabled) return null
         val kicked = kicker(envyBefore, tasks, settings)
@@ -130,6 +182,14 @@ object EnvyEngine {
         completedAt != null && now - completedAt in 0..UNDO_WINDOW_MS
 
     // --- ordering helpers (operate on ids in display order) ---
+
+    /** Puts [id] where [targetId] is: moving down it lands below the target, moving up above it. */
+    fun moveTo(ids: List<Long>, id: Long, targetId: Long): List<Long> {
+        val from = ids.indexOf(id)
+        val to = ids.indexOf(targetId)
+        if (from < 0 || to < 0 || from == to) return ids
+        return ids.toMutableList().apply { add(to, removeAt(from)) }
+    }
 
     fun moveToTop(ids: List<Long>, id: Long): List<Long> =
         if (id !in ids) ids else listOf(id) + ids.filter { it != id }

@@ -57,15 +57,10 @@ fun EnvyInfoContent(task: TaskItem, settings: EnvySettings, onClose: () -> Unit)
         Spacer(Modifier.width(14.dp))
         Column {
             Text(stringResource(levelName(task.level)), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                stringResource(R.string.envy_points, task.envy),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
     Spacer(Modifier.height(14.dp))
-    Text(stringResource(R.string.envy_info_watched, task.title, task.envy), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.envy_info_watched, task.title), style = MaterialTheme.typography.bodyLarge)
     Spacer(Modifier.height(8.dp))
     Text(
         stringResource(R.string.envy_info_rule),
@@ -76,7 +71,7 @@ fun EnvyInfoContent(task: TaskItem, settings: EnvySettings, onClose: () -> Unit)
     EnvyLadder(settings, current = task.level)
     Spacer(Modifier.height(10.dp))
     Text(
-        stringResource(R.string.envy_info_objection, settings.objection),
+        stringResource(R.string.envy_info_objection),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

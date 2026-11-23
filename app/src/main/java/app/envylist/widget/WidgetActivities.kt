@@ -118,6 +118,7 @@ class TaskActionsActivity : ComponentActivity() {
                             onSave = { title, color -> appLaunch { repo.editTask(t.id, title, color) } },
                             onMoveTop = { appLaunch { repo.moveToTop(t.id) }; finish() },
                             onMove = { delta -> appLaunch { repo.moveBy(t.id, delta) } },
+                            onPickPlace = { appLaunch { repo.startPlacing(t.id) }; finish() },
                             onReset = { appLaunch { repo.reset(t.id) }; finish() },
                             onDelete = { appLaunch { repo.deleteTask(t.id) }; finish() },
                             onDismiss = ::finish,

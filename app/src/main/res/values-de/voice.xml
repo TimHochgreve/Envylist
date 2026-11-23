@@ -69,20 +69,20 @@
         <item>Rote Karte für alle anderen! 🤬</item>
     </string-array>
 
-    <!-- Einspruch-Dialog: %1$d = Neidpunkte, %2$s = die Aufgabe, die du anfangen willst -->
+    <!-- Einspruch-Dialog: %1$s = die Aufgabe, die du anfangen willst -->
     <string-array name="envy_objection_long">
-        <item>Moment mal! Ich warte schon seit %1$d erledigten Aufgaben – und jetzt soll „%2$s“ vor mir dran sein?!</item>
-        <item>Echt jetzt? %1$d Aufgaben sind schon an mir vorbeigezogen. Und „%2$s“ darf schon wieder vor?</item>
-        <item>Ich hab %1$d Mal zugesehen. Nicht schon wieder! „%2$s“ kann warten – ICH bin dran! 😤</item>
-        <item>„%2$s“?! Ernsthaft?! Ich steh hier seit %1$d Runden und werde ignoriert! 🤬</item>
-        <item>Stopp! Bevor du „%2$s“ anfängst: %1$d Mal hast du mich schon übergangen. Das reicht!</item>
-        <item>Weißt du, wie es sich anfühlt, %1$d Mal nicht gewählt zu werden? Und jetzt auch noch „%2$s“? 😢</item>
-        <item>Ich hab mir %1$d Mal auf die Zunge gebissen. Aber bei „%2$s“ ist Schluss! 😡</item>
-        <item>Nur damit das klar ist: %1$d Aufgaben vor mir. Und „%2$s“ wäre Nummer %1$d plus eins. 🤬</item>
-        <item>Hallo?! Ich bin auch noch da! Seit %1$d Aufgaben! Was soll das mit „%2$s“?</item>
-        <item>Ich protestiere offiziell gegen „%2$s“! Wartezeit: %1$d Aufgaben. Zumutung! 🪧</item>
-        <item>„%2$s“ hat sich gerade vorgedrängelt und ich warte seit %1$d Runden. Ich sag\'s nur. 😤</item>
-        <item>Du bist dabei, einen großen Fehler zu machen. %1$d Mal hab ich gewartet. Wähl weise. 🤨</item>
+        <item>Moment mal! Ich warte schon eine Ewigkeit – und jetzt soll „%1$s“ vor mir dran sein?!</item>
+        <item>Echt jetzt? Alle ziehen an mir vorbei. Und „%1$s“ darf schon wieder vor?</item>
+        <item>Ich hab lange genug zugesehen. Nicht schon wieder! „%1$s“ kann warten – ICH bin dran! 😤</item>
+        <item>„%1$s“?! Ernsthaft?! Ich steh hier seit Ewigkeiten und werde ignoriert! 🤬</item>
+        <item>Stopp! Bevor du „%1$s“ anfängst: Du hast mich schon so oft übergangen. Das reicht!</item>
+        <item>Weißt du, wie es sich anfühlt, nie gewählt zu werden? Und jetzt auch noch „%1$s“? 😢</item>
+        <item>Ich hab mir so oft auf die Zunge gebissen. Aber bei „%1$s“ ist Schluss! 😡</item>
+        <item>Nur damit das klar ist: Alle anderen waren vor mir dran. Und jetzt auch noch „%1$s“. 🤬</item>
+        <item>Hallo?! Ich bin auch noch da! Was soll das mit „%1$s“?</item>
+        <item>Ich protestiere offiziell gegen „%1$s“! Wartezeit: viel zu lang. Zumutung! 🪧</item>
+        <item>„%1$s“ hat sich gerade vorgedrängelt und ich warte Runde um Runde. Ich sag\'s nur. 😤</item>
+        <item>Du bist dabei, einen großen Fehler zu machen. Ich hab lange genug gewartet. Wähl weise. 🤨</item>
     </string-array>
 
     <!-- Drängeln: die Aufgabe setzt sich selbst nach oben -->

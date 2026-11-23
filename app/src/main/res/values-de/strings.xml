@@ -37,20 +37,21 @@
     <string name="move_top">Ganz nach oben</string>
     <string name="move_up">Hoch</string>
     <string name="move_down">Runter</string>
+    <string name="move_pick">Verschieben – neuen Platz antippen</string>
+    <string name="move_banner">„%s“ verschieben – tippe auf den neuen Platz</string>
     <string name="reset">Zurücksetzen</string>
     <string name="edit_task">Aufgabe bearbeiten</string>
     <string name="task_title">Titel</string>
     <string name="color">Farbe</string>
     <string name="choose_list">Liste wählen</string>
-    <string name="envy_points">Neid: %d</string>
 
     <string name="envy_enabled">Neid-Modus</string>
     <string name="envy_enabled_desc">Aufgaben werden neidisch, wenn andere vor ihnen erledigt werden.</string>
-    <string name="envy_level1">Leicht neidisch ab</string>
-    <string name="envy_level2">Genervt ab</string>
-    <string name="envy_level3">Richtig neidisch ab</string>
-    <string name="envy_objection">Einspruch ab</string>
-    <string name="envy_explainer">Jedes Mal, wenn du eine erledigte Aufgabe abschließt (Kästchen abhaken), bekommen alle anderen offenen Aufgaben derselben Liste einen Neidpunkt – schließt du mehrere auf einmal ab, gleich mehrere. Je mehr Punkte, desto lauter beschweren sie sich, und ab und zu schleicht sich eine neidische Aufgabe einen Platz nach oben – je neidischer, desto öfter. Ab der Einspruch-Grenze meldet sich eine Aufgabe, wenn du zuerst eine andere anfangen willst, und alle paar Punkte drängelt sie sich ganz nach oben. Vor dem Abschließen zählt nichts, versehentliches Abhaken kostet also nichts.</string>
+    <string name="envy_level1">Leicht neidisch nach etwa</string>
+    <string name="envy_level2">Genervt nach etwa</string>
+    <string name="envy_level3">Richtig neidisch nach etwa</string>
+    <string name="envy_objection">Einspruch nach etwa</string>
+    <string name="envy_explainer">Jedes Mal, wenn du eine erledigte Aufgabe abschließt (Kästchen abhaken), werden alle anderen offenen Aufgaben derselben Liste ein bisschen neidischer – schließt du mehrere auf einmal ab, gleich mehrfach. Jede Aufgabe hat ihr eigenes Temperament: Für jede nächste Stufe braucht sie das Halbe bis Anderthalbfache des oben eingestellten Schritts, für jede Stufe neu ausgewürfelt (bei 10 also 5 bis 15 weitere), damit gemeinsam angelegte Aufgaben nicht alle im Chor meckern. Ab und zu schleicht sich eine neidische Aufgabe einen Platz nach oben – je neidischer, desto öfter. Auf der höchsten Stufe erhebt eine Aufgabe manchmal Einspruch, wenn du zuerst eine andere anfangen willst, und hin und wieder drängelt sie sich ganz nach oben. Vor dem Abschließen zählt nichts, versehentliches Abhaken kostet also nichts.</string>
 
     <string name="yield_button">Na gut, du zuerst</string>
     <string name="proceed_button">Sorry, ich mach das trotzdem</string>
@@ -70,10 +71,10 @@
     <string name="level_annoyed">Genervt</string>
     <string name="level_angry">Richtig neidisch</string>
     <string name="level_objection">Einspruch</string>
-    <string name="envy_from">ab %d</string>
-    <string name="envy_info_watched">„%1$s“ hat zugesehen, wie %2$d andere Aufgaben vor ihr erledigt wurden.</string>
+    <string name="envy_from">ca. %d</string>
+    <string name="envy_info_watched">„%1$s“ hat zugesehen, wie andere Aufgaben vor ihr erledigt wurden.</string>
     <string name="envy_info_rule">Jede abgeschlossene Aufgabe macht alle anderen offenen Aufgaben dieser Liste ein bisschen neidischer – und neidische Aufgaben schleichen sich ab und zu einen Platz nach oben. Erledigst du die neidische Aufgabe, ist sie wieder zufrieden.</string>
-    <string name="envy_info_objection">Ab %1$d Punkten erhebt eine Aufgabe Einspruch, wenn du eine andere anfängst – und drängelt sich ab und zu selbst nach oben.</string>
+    <string name="envy_info_objection">Auf der höchsten Stufe erhebt eine Aufgabe ab und zu Einspruch, wenn du eine andere anfängst – und drängelt sich hin und wieder ganz nach oben.</string>
     <string name="got_it">Verstanden</string>
     <string name="cd_envy_info">Neid erklären</string>
     <string name="help">Symbole erklärt</string>
@@ -82,7 +83,7 @@
     <string name="help_done">Erledigt</string>
     <string name="help_reset">Zurücksetzen (oder die Aufgabe lange drücken)</string>
     <string name="help_close">Abschließen: leuchtet kurz auf und wandert ins Archiv. Nochmal tippen macht es rückgängig.</string>
-    <string name="help_more">Aufgaben-Menü: nach oben schieben, bearbeiten, löschen</string>
+    <string name="help_more">Aufgaben-Menü: verschieben, bearbeiten, löschen</string>
     <string name="help_drag">Gedrückt halten und ziehen zum Sortieren</string>
     <string name="help_archive">Archiv: alles, was du geschafft hast</string>
     <string name="help_envy">Neid-Stufen – antippen für Details</string>

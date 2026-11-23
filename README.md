@@ -38,14 +38,17 @@ and they let you know.
 | 😤 | really jealous | "I want to speak to the manager!" |
 | 🤬 | objection | "I officially protest against 'Clean the windows'!" |
 
+Every task has its own temper: each one rolls its own path through the levels,
+so tasks added together don't all start complaining at the same moment.
 Jealous tasks now and then sneak one place up the list – the more jealous, the more often.
-From the objection level on, a task speaks up **before** you start another one –
+On the objection level a task sometimes speaks up **before** you start another one –
 and a task that gets ignored long enough eventually pushes itself to the top.
 So the unpleasant chores can't hide at the bottom forever.
 
 ## Features
 
 - **Widget first:** everything works right on the home screen – tick off, add, reorder, close.
+  To move a task in the widget, pick "Move" in its menu and tap the spot where it should go.
   The widget can be stretched to almost full screen.
 - **Three states with a tap:** open → in progress → done (struck through). ↺ resets.
 - **Close instead of delete:** finished tasks are ticked off, glow for a moment and move to the archive –
@@ -84,7 +87,7 @@ Requires Android 8.0 or newer.
 | ✓ | done |
 | ↺ | reset (or long-press the task) |
 | ☐ | close: moves to the archive |
-| ⋮ | task menu: move to top, edit, delete |
+| ⋮ | task menu: move, edit, delete |
 | 👀 😒 😤 🤬 | envy levels – tap for details |
 
 ---
@@ -123,6 +126,8 @@ keyPassword=...
 Envy is not stored but derived: a task's envy is the number of completions of *other* tasks
 in its list since it was started. A completion only counts once the finished task is closed
 (moved to the archive), so an accidental tick costs nothing as long as you take it back before closing.
+The thresholds in the settings are steps: every task rolls each step anew within ±50 %
+(a step of 10 becomes 5–15 on top of the previous level), seeded from the task, so it stays stable.
 
 ## License
 
