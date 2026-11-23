@@ -44,9 +44,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.envylist.R
 import app.envylist.data.TaskEntity
+import app.envylist.domain.TaskKind
+import app.envylist.ui.components.BreakGreen
 import app.envylist.ui.main.MainViewModel
 
 /** The nice "look what I got done" list. Restore or delete for good from here. */
@@ -140,18 +143,26 @@ private fun ArchivedRow(task: TaskEntity, onRestore: () -> Unit, onDelete: () ->
     val closed = task.archivedAt?.let {
         DateUtils.getRelativeDateTimeString(context, it, DateUtils.MINUTE_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, 0).toString()
     }
-    Surface(color = Color(task.color).copy(alpha = 0.12f), shape = RoundedCornerShape(16.dp)) {
+    val isBreak = task.kind == TaskKind.REWARD
+    val tint = if (isBreak) BreakGreen else Color(task.color)
+    Surface(color = tint.copy(alpha = if (isBreak) 0.18f else 0.12f), shape = RoundedCornerShape(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 14.dp)) {
-            Box(Modifier.size(14.dp).clip(CircleShape).background(Color(task.color)))
+            if (isBreak) {
+                Text("🌿", fontSize = 14.sp)
+            } else {
+                Box(Modifier.size(14.dp).clip(CircleShape).background(tint))
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
                 Text(
                     task.title,
-                    style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.LineThrough),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        textDecoration = if (isBreak) TextDecoration.None else TextDecoration.LineThrough,
+                    ),
                 )
                 if (closed != null) {
                     Text(
-                        stringResource(R.string.closed_on, closed),
+                        if (isBreak) "${stringResource(R.string.break_enjoyed)} · $closed" else stringResource(R.string.closed_on, closed),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

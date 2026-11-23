@@ -10,11 +10,17 @@ class EnvyEngineTest {
 
     private val settings = EnvySettings(step = 5) // levels at 5 / 10 / 15 / 20 for an average task
 
-    private fun item(id: Long, envy: Int, status: TaskStatus = TaskStatus.OPEN, position: Int = id.toInt()) =
+    private fun item(
+        id: Long,
+        envy: Int,
+        status: TaskStatus = TaskStatus.OPEN,
+        position: Int = id.toInt(),
+        kind: TaskKind = TaskKind.TASK,
+    ) =
         TaskItem(
             id = id, listId = 1, title = "t$id", color = 0, status = status, position = position,
             envy = envy, level = EnvyEngine.level(envy, settings), archivePending = false, completedAt = null,
-            thresholds = settings.average,
+            thresholds = settings.average, kind = kind,
         )
 
     @Test
@@ -186,6 +192,80 @@ class EnvyEngineTest {
         assertEquals(listOf(2L, 3L, 4L, 5L, 1L), EnvyEngine.moveTo(ids, 1, 5)) // to the very bottom
         assertEquals(ids, EnvyEngine.moveTo(ids, 3, 3))
         assertEquals(ids, EnvyEngine.moveTo(ids, 3, 99))
+    }
+
+    // --- breaks, XP and levels ---
+
+    @Test
+    fun breaksCalmTheOthersButNeverBelowZero() {
+        val r = TaskKind.REWARD
+        val events = listOf(
+            Completion(2, 10, r),  // calm on a calm task: nothing to take away, nothing saved up
+            Completion(2, 20), Completion(3, 30), Completion(4, 40),
+            Completion(5, 50, r),
+        )
+        assertEquals(2, EnvyEngine.envyOf(1, TaskStatus.OPEN, baseline = 0, completions = events))
+        // a break itself is never jealous
+        assertEquals(0, EnvyEngine.envyOf(9, TaskStatus.OPEN, baseline = 0, completions = events, kind = r))
+    }
+
+    @Test
+    fun breaksNeverObjectKickOrClimb() {
+        val br = item(5, 0, position = 0, kind = TaskKind.REWARD)
+        val angry = item(2, 30, position = 1)
+        val tasks = listOf(br, angry, item(3, 0, position = 2))
+        // starting a break never raises an objection, even with a furious task around
+        assertNull(EnvyEngine.objector(5, tasks, settings, chance = 1.0))
+        // a break never objects or kicks
+        assertNull(EnvyEngine.kicker(mapOf(5L to 0), listOf(item(1, 0, position = 0), br.copy(position = 1)), settings))
+        val moved = EnvyEngine.afterClosing(mapOf(5L to 0), listOf(item(1, 0, position = 0), br.copy(position = 1)), settings, dice(0.0))
+        assertNull(moved)
+        // sorting keeps breaks on top
+        assertEquals(5L, EnvyEngine.sortByEnvy(tasks).first())
+    }
+
+    @Test
+    fun xpGrowsWithEnvyAndLevelsStayEqual() {
+        val xp = EnvyLevel.entries.map(EnvyEngine::xpFor)
+        assertEquals(listOf(10, 12, 16, 24, 38), xp)
+        // eight calm tasks make one level
+        assertEquals(1, EnvyEngine.progress(79).level)
+        assertEquals(2, EnvyEngine.progress(80).level)
+        assertEquals(0, EnvyEngine.progress(80).xpInLevel)
+        assertEquals(4, EnvyEngine.progress(3 * 80 + 5).level)
+        assertEquals(5, EnvyEngine.progress(3 * 80 + 5).xpInLevel)
+        assertEquals(0.5f, EnvyEngine.progress(40).fraction)
+    }
+
+    @Test
+    fun closingAFinishedTaskPaysForTheEnvyItHadWhenFinished() {
+        val others = (1..12L).map { Completion(100 + it, timestamp = it * 10) } // 12 closings before it was done
+        val later = others + Completion(200, timestamp = 500)                     // closed after it was done: doesn't count
+        val s = EnvySettings(step = 5)
+        val xp = EnvyEngine.xpForClosing(1, TaskKind.TASK, baseline = 0, completedAt = 130, completions = later, settings = s)
+        val expected = EnvyEngine.xpFor(EnvyEngine.level(12, s, EnvyEngine.thresholdsFor(1, 0, s)))
+        assertEquals(expected, xp)
+        assertTrue(xp > 10) // a jealous task is worth more than a calm one
+        assertEquals(0, EnvyEngine.xpForClosing(2, TaskKind.REWARD, 0, 130, later, s))
+        assertEquals(10, EnvyEngine.xpForClosing(1, TaskKind.TASK, 0, 130, later, s.copy(enabled = false)))
+    }
+
+    @Test
+    fun pickingBreaks() {
+        val pool = listOf("Park", "Freunde", "Chillen", "Lesen")
+        // never one that is open or recent
+        repeat(50) {
+            val pick = EnvyEngine.pickReward(pool, recent = listOf("Park", "Freunde", "Chillen"), random = kotlin.random.Random(it))
+            assertEquals("Lesen", pick)
+        }
+        // everything recent: at least no direct repeat
+        repeat(50) {
+            val pick = EnvyEngine.pickReward(pool, recent = listOf("Lesen", "Park", "Freunde", "Chillen"), random = kotlin.random.Random(it))
+            assertTrue(pick != "Lesen")
+        }
+        // a single break is always that one, even if it just came
+        assertEquals("Chillen", EnvyEngine.pickReward(listOf("Chillen"), recent = listOf("Chillen"), random = kotlin.random.Random(1)))
+        assertNull(EnvyEngine.pickReward(emptyList(), recent = emptyList(), random = kotlin.random.Random(1)))
     }
 
     @Test

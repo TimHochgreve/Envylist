@@ -9,6 +9,7 @@ import kotlin.random.Random
 object EnvyVoice {
 
     fun line(context: Context, item: TaskItem): String? {
+        if (item.isReward) return pick(context, R.array.reward_voice, item.id)
         val res = when (item.level) {
             EnvyLevel.CALM -> return null
             EnvyLevel.MILD -> R.array.envy_mild
@@ -27,6 +28,11 @@ object EnvyVoice {
     fun thanks(context: Context): String = pick(context, R.array.envy_thanks, Random.nextLong())
 
     fun huff(context: Context): String = pick(context, R.array.envy_huff, Random.nextLong())
+
+    /** The others after you enjoyed a break. */
+    fun calm(context: Context): String = pick(context, R.array.envy_calm, Random.nextLong())
+
+    fun levelUp(context: Context, level: Int): String = pick(context, R.array.level_up, level * 7L + Random.nextLong(3))
 
     private fun pick(context: Context, res: Int, seed: Long): String {
         val lines = context.resources.getStringArray(res)

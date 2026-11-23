@@ -132,4 +132,86 @@
         <item>Ich bin nicht beleidigt. Ich bin nur… beleidigt. 😤</item>
         <item>Wenn ich Augen hätte, würde ich sie jetzt rollen. 🙄</item>
     </string-array>
+
+    <!-- Erholungen: Katalog. Reihenfolge wie in values/voice.xml (abgewählte werden per Index gespeichert) -->
+    <string-array name="reward_catalog">
+        <item>Im Park spazieren gehen</item>
+        <item>Freunde treffen</item>
+        <item>Einfach mal chillen</item>
+        <item>Ein Kapitel lesen</item>
+        <item>Lieblingsmusik hören</item>
+        <item>Ein Nickerchen machen</item>
+        <item>Jemanden anrufen, den du magst</item>
+        <item>Eine Runde Sport</item>
+        <item>Etwas Leckeres kochen</item>
+        <item>Ein warmes Bad nehmen</item>
+        <item>Einen Kaffee oder Tee genießen</item>
+        <item>Raus an die frische Luft</item>
+        <item>Eine Folge deiner Serie</item>
+        <item>Ein Eis essen gehen</item>
+        <item>Fahrrad fahren</item>
+        <item>Etwas Kreatives machen</item>
+        <item>Dehnen und durchatmen</item>
+        <item>Ein Spiel spielen</item>
+        <item>Der Familie schreiben</item>
+        <item>Im Café sitzen</item>
+        <item>Fünf Minuten nichts tun</item>
+        <item>Einen neuen Weg spazieren</item>
+        <item>Sonne tanken</item>
+        <item>Ein Hörbuch oder einen Podcast hören</item>
+        <item>Im Grünen sitzen</item>
+        <item>Tanzen, auch allein</item>
+        <item>Etwas Schönes fotografieren</item>
+        <item>Früh schlafen gehen</item>
+        <item>Einen Lieblingssnack genießen</item>
+        <item>Jemandem eine Freude machen</item>
+    </string-array>
+
+    <!-- Erholungen sprechen sanft -->
+    <string-array name="reward_voice">
+        <item>Ich lauf nicht weg 🌳</item>
+        <item>Du hast dir mich verdient 🌿</item>
+        <item>Nimm dir Zeit für mich ☀️</item>
+        <item>Ich bin dein Bonus. Ganz ohne Stress. 😌</item>
+        <item>Die anderen können kurz warten. 🌱</item>
+        <item>Gönn dir. Wirklich. 💚</item>
+        <item>Ich bin die schönste Aufgabe auf der Liste 🌼</item>
+        <item>Kein Druck – nur, wenn\'s passt 🍃</item>
+        <item>Du hast hart gearbeitet. Jetzt ich! 🌿</item>
+        <item>Ich tu dir gut, versprochen 💚</item>
+        <item>Pause ist auch produktiv 😌</item>
+        <item>Ich warte geduldig – anders als die anderen 😇</item>
+    </string-array>
+
+    <!-- Nach einer Erholung: die anderen Aufgaben beruhigen sich -->
+    <string-array name="envy_calm">
+        <item>Gönn dir – wir warten 😌</item>
+        <item>Okay, die Pause war verdient. Wir sind ganz ruhig. 🍃</item>
+        <item>Entspannt zurück? Wir auch. 😌</item>
+        <item>Na gut, das war fair. 💚</item>
+        <item>Wir haben dich vermisst. Aber nur ein bisschen. 😇</item>
+        <item>Erholt? Dann sind wir dir auch nicht mehr böse. 🌿</item>
+        <item>Durchatmen. Wir laufen nicht weg. 🌳</item>
+        <item>Okay, wir sind wieder etwas geduldiger. 😌</item>
+        <item>Schön, dass du dir was Gutes tust. 💚</item>
+        <item>Pause gemacht? Wir verzeihen dir ein Stück. 🌱</item>
+        <item>Das hast du dir verdient. Sagen sogar wir. 🙂</item>
+        <item>Frisch erholt? Perfekt, wir hätten da was… 👀</item>
+    </string-array>
+
+    <!-- Level-up: Zeile im Feier-Fenster -->
+    <string-array name="level_up">
+        <item>Stark! Weiter so! 💪</item>
+        <item>Du räumst ja richtig auf! ✨</item>
+        <item>Level-up! Die Liste zittert vor dir. 😎</item>
+        <item>Wow, du bist nicht zu stoppen! 🚀</item>
+        <item>Glückwunsch … und jetzt ich? 👀</item>
+        <item>Verdient! Gönn dir was. 🌿</item>
+        <item>Die Aufgaben sind beeindruckt. Ein bisschen. 😒</item>
+        <item>Neues Level, neues Glück! 🍀</item>
+        <item>Läuft bei dir! 🔥</item>
+        <item>Ordnung ist dein zweiter Vorname. ✨</item>
+        <item>Applaus! 👏</item>
+        <item>Und wieder eine Stufe weiter! 🎉</item>
+    </string-array>
 </resources>

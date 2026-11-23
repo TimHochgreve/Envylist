@@ -132,4 +132,86 @@
         <item>I\'m not offended. I\'m just… offended. 😤</item>
         <item>If I had eyes, I\'d roll them right now. 🙄</item>
     </string-array>
+
+    <!-- Breaks: catalog. Same order in every language (switched-off ones are stored by index) -->
+    <string-array name="reward_catalog">
+        <item>Take a walk in the park</item>
+        <item>Meet up with friends</item>
+        <item>Just chill for a while</item>
+        <item>Read a chapter</item>
+        <item>Listen to your favourite music</item>
+        <item>Take a nap</item>
+        <item>Call someone you like</item>
+        <item>A round of exercise</item>
+        <item>Cook something tasty</item>
+        <item>Take a warm bath</item>
+        <item>Enjoy a coffee or tea</item>
+        <item>Get some fresh air</item>
+        <item>One episode of your show</item>
+        <item>Go get an ice cream</item>
+        <item>Go for a bike ride</item>
+        <item>Do something creative</item>
+        <item>Stretch and breathe</item>
+        <item>Play a game</item>
+        <item>Message your family</item>
+        <item>Sit in a café</item>
+        <item>Five minutes of doing nothing</item>
+        <item>Walk a route you\'ve never taken</item>
+        <item>Soak up some sun</item>
+        <item>Listen to an audiobook or podcast</item>
+        <item>Sit somewhere green</item>
+        <item>Dance, even on your own</item>
+        <item>Photograph something beautiful</item>
+        <item>Go to bed early</item>
+        <item>Enjoy a favourite snack</item>
+        <item>Make someone\'s day</item>
+    </string-array>
+
+    <!-- Breaks speak gently -->
+    <string-array name="reward_voice">
+        <item>I\'m not going anywhere 🌳</item>
+        <item>You earned me 🌿</item>
+        <item>Take your time with me ☀️</item>
+        <item>I\'m your bonus. No pressure at all. 😌</item>
+        <item>The others can wait a moment. 🌱</item>
+        <item>Treat yourself. Really. 💚</item>
+        <item>I\'m the nicest task on the list 🌼</item>
+        <item>No pressure – only when it suits you 🍃</item>
+        <item>You worked hard. Now it\'s my turn! 🌿</item>
+        <item>I\'ll do you good, promise 💚</item>
+        <item>A break is productive too 😌</item>
+        <item>I\'m waiting patiently – unlike the others 😇</item>
+    </string-array>
+
+    <!-- After a break: the other tasks calm down -->
+    <string-array name="envy_calm">
+        <item>Treat yourself – we\'ll wait 😌</item>
+        <item>Okay, you earned that break. We\'re totally calm. 🍃</item>
+        <item>Back and relaxed? So are we. 😌</item>
+        <item>Fine, that was fair. 💚</item>
+        <item>We missed you. But only a little. 😇</item>
+        <item>Rested? Then we\'re not mad anymore. 🌿</item>
+        <item>Breathe. We\'re not going anywhere. 🌳</item>
+        <item>Okay, we\'re a bit more patient again. 😌</item>
+        <item>Nice that you\'re doing something good for yourself. 💚</item>
+        <item>Took a break? We forgive you a little. 🌱</item>
+        <item>You deserved that. Even we say so. 🙂</item>
+        <item>Freshly rested? Perfect, we have something for you… 👀</item>
+    </string-array>
+
+    <!-- Level-up: line in the celebration window -->
+    <string-array name="level_up">
+        <item>Strong! Keep it up! 💪</item>
+        <item>You\'re really getting things done! ✨</item>
+        <item>Level up! The list trembles before you. 😎</item>
+        <item>Wow, you\'re unstoppable! 🚀</item>
+        <item>Congrats … and now me? 👀</item>
+        <item>Well earned! Treat yourself. 🌿</item>
+        <item>The tasks are impressed. A little. 😒</item>
+        <item>New level, new luck! 🍀</item>
+        <item>You\'re on a roll! 🔥</item>
+        <item>Tidy is your middle name. ✨</item>
+        <item>Applause! 👏</item>
+        <item>Another level up! 🎉</item>
+    </string-array>
 </resources>

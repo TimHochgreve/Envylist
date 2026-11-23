@@ -1,9 +1,11 @@
 package app.envylist.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import app.envylist.domain.TaskKind
 import app.envylist.domain.TaskStatus
 
 @Entity(tableName = "lists")
@@ -42,13 +44,21 @@ data class TaskEntity(
     /** Set when the user ticked the close-checkbox; the task is archived shortly after. */
     val archivePendingAt: Long? = null,
     val archivedAt: Long? = null,
+    /** A normal task or a break you got for a level-up. */
+    @ColumnInfo(defaultValue = "TASK") val kind: TaskKind = TaskKind.TASK,
 )
 
-/** One "done" of a task. Kept after archiving so envy and history survive. */
+/**
+ * One closed task (or enjoyed break). Kept after archiving and after deleting tasks or lists,
+ * so envy, history and the player's XP survive.
+ */
 @Entity(tableName = "completions", indices = [Index("listId"), Index("taskId")])
 data class CompletionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val taskId: Long,
     val listId: Long,
     val timestamp: Long,
+    @ColumnInfo(defaultValue = "TASK") val kind: TaskKind = TaskKind.TASK,
+    /** XP earned with this completion. */
+    @ColumnInfo(defaultValue = "0") val xp: Int = 0,
 )

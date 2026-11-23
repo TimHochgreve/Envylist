@@ -61,6 +61,12 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Envylist.Dialog" />
         <activity
+            android:name=".widget.CelebrationActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Envylist.Dialog" />
+        <activity
             android:name=".widget.EnvyPromptActivity"
             android:exported="false"
             android:excludeFromRecents="true"

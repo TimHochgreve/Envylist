@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.envylist.container
 import app.envylist.ui.archive.ArchiveScreen
+import app.envylist.ui.settings.BreaksScreen
 import app.envylist.ui.settings.SettingsScreen
 import app.envylist.ui.theme.EnvyTheme
 import app.envylist.widget.WidgetIntents
@@ -44,12 +45,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { Board, Archive, Settings }
+private enum class Screen { Board, Archive, Settings, Breaks }
 
 @Composable
 private fun AppRoot(viewModel: MainViewModel) {
     var screen by rememberSaveable { mutableStateOf(Screen.Board) }
-    BackHandler(enabled = screen != Screen.Board) { screen = Screen.Board }
+    BackHandler(enabled = screen != Screen.Board) {
+        screen = if (screen == Screen.Breaks) Screen.Settings else Screen.Board
+    }
     when (screen) {
         Screen.Board -> BoardScreen(
             viewModel = viewModel,
@@ -57,6 +60,11 @@ private fun AppRoot(viewModel: MainViewModel) {
             onOpenSettings = { screen = Screen.Settings },
         )
         Screen.Archive -> ArchiveScreen(viewModel = viewModel, onBack = { screen = Screen.Board })
-        Screen.Settings -> SettingsScreen(viewModel = viewModel, onBack = { screen = Screen.Board })
+        Screen.Settings -> SettingsScreen(
+            viewModel = viewModel,
+            onBack = { screen = Screen.Board },
+            onOpenBreaks = { screen = Screen.Breaks },
+        )
+        Screen.Breaks -> BreaksScreen(viewModel = viewModel, onBack = { screen = Screen.Settings })
     }
 }

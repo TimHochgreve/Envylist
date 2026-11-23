@@ -81,7 +81,9 @@ import app.envylist.domain.EnvyVoice
 import app.envylist.domain.TaskItem
 import app.envylist.domain.EnvySettings
 import app.envylist.ui.components.DialogCard
+import app.envylist.ui.components.CelebrationContent
 import app.envylist.ui.components.EnvyInfoContent
+import app.envylist.ui.components.LevelBar
 import app.envylist.ui.components.SymbolHelpContent
 import app.envylist.ui.components.ObjectionContent
 import app.envylist.ui.components.TaskEditorContent
@@ -104,6 +106,7 @@ fun BoardScreen(viewModel: MainViewModel, onOpenArchive: () -> Unit, onOpenSetti
     val selected by viewModel.selected.collectAsStateWithLifecycle()
     val board by viewModel.board.collectAsStateWithLifecycle()
     val objection by viewModel.objection.collectAsStateWithLifecycle()
+    val celebration by viewModel.celebration.collectAsStateWithLifecycle()
 
     var editingTaskId by remember { mutableStateOf<Long?>(null) }
     var envyInfoTask by remember { mutableStateOf<TaskItem?>(null) }
@@ -155,6 +158,7 @@ fun BoardScreen(viewModel: MainViewModel, onOpenArchive: () -> Unit, onOpenSetti
                         )
                     }
                     ProgressLine(board)
+                    board?.progress?.let { LevelBar(it) }
                 }
             }
         },
@@ -181,6 +185,15 @@ fun BoardScreen(viewModel: MainViewModel, onOpenArchive: () -> Unit, onOpenSetti
         Dialog(onDismissRequest = { showHelp = false }) {
             DialogCard {
                 SymbolHelpContent(board?.settings ?: EnvySettings(), onClose = { showHelp = false })
+            }
+        }
+    }
+
+    // A level-up (also one reached in the widget while the app was closed) is celebrated once.
+    celebration?.let { c ->
+        Dialog(onDismissRequest = viewModel::clearCelebration) {
+            DialogCard {
+                CelebrationContent(level = c.level, reward = c.reward, onClose = viewModel::clearCelebration)
             }
         }
     }
@@ -316,6 +329,10 @@ private fun TaskList(
                     onTap = {
                         haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                         viewModel.cycle(task.id)
+                        // Enjoying a break: the others calm down and say so.
+                        if (task.isReward && !task.archivePending) {
+                            Toast.makeText(context, EnvyVoice.calm(context), Toast.LENGTH_SHORT).show()
+                        }
                     },
                     onLongPress = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -352,7 +369,7 @@ private fun speechOf(context: Context, task: TaskItem): String? = EnvyVoice.line
 /** Thin progress line under the header (green = done). */
 @Composable
 private fun ProgressLine(board: Board?) {
-    val total = board?.tasks?.size ?: 0
+    val total = board?.taskCount ?: 0
     val done = board?.doneCount ?: 0
     LinearProgressIndicator(
         progress = { if (total == 0) 0f else done.toFloat() / total },
@@ -405,7 +422,7 @@ private fun ListChips(
                     if (active && b != null && b.tasks.isNotEmpty()) {
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            stringResource(R.string.progress, b.doneCount, b.tasks.size),
+                            stringResource(R.string.progress, b.doneCount, b.taskCount),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

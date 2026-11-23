@@ -16,9 +16,72 @@ object EnvyEngine {
     /** Resetting a task completed less than this long ago counts as "undo" rather than "do it again". */
     const val UNDO_WINDOW_MS: Long = 10 * 60 * 1000L
 
-    fun envyOf(taskId: Long, status: TaskStatus, baseline: Long, completions: List<Completion>): Int {
-        if (status == TaskStatus.DONE) return 0
-        return completions.count { it.taskId != taskId && it.timestamp > baseline }
+    /**
+     * Every closed task of the list adds a point, every enjoyed break takes one away again
+     * (never below zero, so calm can't be saved up). Breaks themselves are never jealous.
+     */
+    fun envyOf(
+        taskId: Long,
+        status: TaskStatus,
+        baseline: Long,
+        completions: List<Completion>,
+        kind: TaskKind = TaskKind.TASK,
+    ): Int {
+        if (status == TaskStatus.DONE || kind == TaskKind.REWARD) return 0
+        return completions
+            .filter { it.taskId != taskId && it.timestamp > baseline }
+            .sortedBy { it.timestamp }
+            .fold(0) { envy, c -> if (c.kind == TaskKind.REWARD) (envy - 1).coerceAtLeast(0) else envy + 1 }
+    }
+
+    // --- levels & XP ---
+
+    /** XP needed for every level; the same for each level. */
+    const val XP_PER_LEVEL = 80
+
+    /** XP for closing a task: the more jealous it was, the more it is worth (calm 10 … objection 38). */
+    fun xpFor(level: EnvyLevel): Int = when (level) {
+        EnvyLevel.CALM -> 10
+        EnvyLevel.MILD -> 12
+        EnvyLevel.ANNOYED -> 16
+        EnvyLevel.ANGRY -> 24
+        EnvyLevel.OBJECTION -> 38
+    }
+
+    /**
+     * XP for closing a finished task. A finished task is no longer jealous, so what counts is how
+     * jealous it was at the moment you finished it. Breaks bring no XP.
+     */
+    fun xpForClosing(
+        taskId: Long,
+        kind: TaskKind,
+        baseline: Long,
+        completedAt: Long?,
+        completions: List<Completion>,
+        settings: EnvySettings,
+    ): Int {
+        if (kind == TaskKind.REWARD) return 0
+        val until = completedAt ?: Long.MAX_VALUE
+        val envy = envyOf(taskId, TaskStatus.OPEN, baseline, completions.filter { it.timestamp <= until }, kind)
+        return xpFor(level(envy, settings, thresholdsFor(taskId, baseline, settings)).let {
+            if (settings.enabled) it else EnvyLevel.CALM
+        })
+    }
+
+    fun progress(totalXp: Int): Progress = Progress(totalXp.coerceAtLeast(0))
+
+    /**
+     * Picks the next break: random, but not one that is open right now or was among the most recent
+     * ones. With a small pool the rule loosens (at least no direct repeat); with a single break it is
+     * always that one. Null when no break is active at all.
+     */
+    fun pickReward(pool: List<String>, recent: List<String>, random: Random): String? {
+        val choices = pool.distinct()
+        if (choices.isEmpty()) return null
+        val fresh = choices - recent.toSet()
+        val notLast = choices - recent.take(1).toSet()
+        val from = fresh.ifEmpty { notLast.ifEmpty { choices } }
+        return from[random.nextInt(from.size)]
     }
 
     fun level(envy: Int, settings: EnvySettings, thresholds: Thresholds = settings.average): EnvyLevel = when {
@@ -81,9 +144,9 @@ object EnvyEngine {
         if (!settings.enabled) return null
         // Finishing a task that is itself at objection level is always fine: nobody complains.
         val self = tasks.firstOrNull { it.id == taskId }
-        if (self != null && self.level == EnvyLevel.OBJECTION) return null
+        if (self != null && (self.level == EnvyLevel.OBJECTION || self.isReward)) return null // breaks are always fine
         val candidate = tasks
-            .filter { it.id != taskId && it.status != TaskStatus.DONE && it.level == EnvyLevel.OBJECTION }
+            .filter { it.id != taskId && !it.isReward && it.status != TaskStatus.DONE && it.level == EnvyLevel.OBJECTION }
             .sortedWith(compareByDescending<TaskItem> { it.envy }.thenBy { it.position })
             .firstOrNull() ?: return null
         return if (speaksUp(candidate, taskId, chance)) candidate else null
@@ -126,7 +189,7 @@ object EnvyEngine {
     fun kicker(envyBefore: Map<Long, Int>, tasks: List<TaskItem>, settings: EnvySettings): TaskItem? {
         if (!settings.enabled) return null
         val candidate = tasks
-            .filter { it.status != TaskStatus.DONE }
+            .filter { it.status != TaskStatus.DONE && !it.isReward }
             .filter { kickStep(it.envy, it.thresholds.objection) > kickStep(envyBefore[it.id] ?: it.envy, it.thresholds.objection) }
             .sortedWith(compareByDescending<TaskItem> { it.envy }.thenBy { it.position })
             .firstOrNull() ?: return null
@@ -164,7 +227,7 @@ object EnvyEngine {
         val climbed = mutableSetOf<Long>()
         for (i in 1 until order.size) {
             val task = order[i]
-            if (task.status == TaskStatus.DONE || task.id == kicked?.id) continue
+            if (task.status == TaskStatus.DONE || task.isReward || task.id == kicked?.id) continue
             val gained = task.envy - (envyBefore[task.id] ?: task.envy)
             if (gained <= 0) continue
             val chance = climbChance(task.level)
@@ -204,9 +267,10 @@ object EnvyEngine {
         return ids.toMutableList().apply { add(to, removeAt(from)) }
     }
 
-    /** Unfinished tasks by envy (most jealous first), finished tasks keep their order at the bottom. */
+    /** Breaks on top, then unfinished tasks by envy (most jealous first), finished tasks keep their order at the bottom. */
     fun sortByEnvy(tasks: List<TaskItem>): List<Long> {
         val (done, open) = tasks.sortedBy { it.position }.partition { it.status == TaskStatus.DONE }
-        return open.sortedByDescending { it.envy }.map { it.id } + done.map { it.id }
+        val (breaks, work) = open.partition { it.isReward }
+        return breaks.map { it.id } + work.sortedByDescending { it.envy }.map { it.id } + done.map { it.id }
     }
 }

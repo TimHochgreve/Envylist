@@ -3,6 +3,9 @@ package app.envylist.domain
 /** Lifecycle of a task: one tap moves it one step forward. */
 enum class TaskStatus { OPEN, IN_PROGRESS, DONE }
 
+/** A normal task, or a break (a green "reward" task you get for levelling up). */
+enum class TaskKind { TASK, REWARD }
+
 /** How jealous a task currently is, derived from its envy points and the user's thresholds. */
 enum class EnvyLevel { CALM, MILD, ANNOYED, ANGRY, OBJECTION }
 
@@ -13,6 +16,8 @@ enum class EnvyLevel { CALM, MILD, ANNOYED, ANGRY, OBJECTION }
 data class EnvySettings(
     val enabled: Boolean = true,
     val step: Int = 10,
+    /** Level bar, XP and breaks for every level-up. */
+    val levels: Boolean = true,
 ) {
     /** Where an average task reaches each level. */
     val average: Thresholds get() = Thresholds(step, 2 * step, 3 * step, 4 * step)
@@ -40,7 +45,18 @@ data class TaskItem(
     val completedAt: Long?,
     /** This task's own schedule: when it reaches which level. */
     val thresholds: Thresholds,
-)
+    val kind: TaskKind = TaskKind.TASK,
+) {
+    val isReward: Boolean get() = kind == TaskKind.REWARD
+}
 
-/** A completion that made the other tasks of the list jealous. */
-data class Completion(val taskId: Long, val timestamp: Long)
+/** A closed task (makes the others jealous) or an enjoyed break (calms them). */
+data class Completion(val taskId: Long, val timestamp: Long, val kind: TaskKind = TaskKind.TASK)
+
+/** The player's level, derived from all XP ever earned. */
+data class Progress(val totalXp: Int) {
+    val level: Int get() = totalXp / EnvyEngine.XP_PER_LEVEL + 1
+    val xpInLevel: Int get() = totalXp % EnvyEngine.XP_PER_LEVEL
+    val xpPerLevel: Int get() = EnvyEngine.XP_PER_LEVEL
+    val fraction: Float get() = xpInLevel / xpPerLevel.toFloat()
+}

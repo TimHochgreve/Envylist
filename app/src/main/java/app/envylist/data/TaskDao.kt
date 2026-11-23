@@ -81,6 +81,9 @@ interface TaskDao {
     @Query("SELECT * FROM completions WHERE listId = :listId")
     fun observeCompletions(listId: Long): Flow<List<CompletionEntity>>
 
+    @Query("SELECT * FROM completions WHERE listId = :listId")
+    suspend fun completions(listId: Long): List<CompletionEntity>
+
     @Insert
     suspend fun insertCompletion(completion: CompletionEntity)
 
@@ -90,6 +93,15 @@ interface TaskDao {
     @Query("DELETE FROM completions WHERE taskId = :taskId AND timestamp >= :since")
     suspend fun deleteCompletionsSince(taskId: Long, since: Long)
 
-    @Query("DELETE FROM completions WHERE listId = :listId")
-    suspend fun deleteCompletionsOfList(listId: Long)
+    // --- levels & breaks ---
+
+    @Query("SELECT COALESCE(SUM(xp), 0) FROM completions")
+    fun observeTotalXp(): Flow<Int>
+
+    @Query("SELECT COALESCE(SUM(xp), 0) FROM completions")
+    suspend fun totalXp(): Int
+
+    /** Titles of the newest breaks first: open ones and those enjoyed recently. */
+    @Query("SELECT title FROM tasks WHERE kind = 'REWARD' ORDER BY (archivedAt IS NULL) DESC, createdAt DESC LIMIT :limit")
+    suspend fun recentRewardTitles(limit: Int): List<String>
 }

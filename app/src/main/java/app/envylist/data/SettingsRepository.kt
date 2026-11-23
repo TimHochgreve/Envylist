@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.envylist.domain.EnvySettings
 import app.envylist.domain.Thresholds
@@ -20,6 +22,11 @@ class SettingsRepository(private val context: Context) {
     private object Keys {
         val enabled = booleanPreferencesKey("envy_enabled")
         val step = intPreferencesKey("envy_step")
+        val levels = booleanPreferencesKey("levels_enabled")
+        val customBreaks = stringPreferencesKey("breaks_custom")
+        val disabledBreaks = stringSetPreferencesKey("breaks_disabled")
+        val celebrateLevel = intPreferencesKey("celebrate_level")
+        val celebrateReward = stringPreferencesKey("celebrate_reward")
         val widgetBottomInset = intPreferencesKey("widget_bottom_inset")
 
         /** Up to 1.1 there were four separate thresholds; only read to carry them over. */
@@ -42,6 +49,59 @@ class SettingsRepository(private val context: Context) {
         const val MAX_WIDGET_INSET = 64
     }
 
+    // --- breaks ---
+
+    /** Your own breaks, in the order you added them. */
+    val customBreaks: Flow<List<String>> = context.settingsStore.data.map { prefs ->
+        prefs[Keys.customBreaks].orEmpty().split('\n').filter { it.isNotBlank() }
+    }
+
+    /** Indices of catalog breaks you switched off. */
+    val disabledBreaks: Flow<Set<Int>> = context.settingsStore.data.map { prefs ->
+        prefs[Keys.disabledBreaks].orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+    }
+
+    suspend fun addCustomBreak(title: String) {
+        val clean = title.replace('\n', ' ').trim()
+        if (clean.isEmpty()) return
+        context.settingsStore.edit { prefs ->
+            val list = prefs[Keys.customBreaks].orEmpty().split('\n').filter { it.isNotBlank() }
+            if (clean !in list) prefs[Keys.customBreaks] = (list + clean).joinToString("\n")
+        }
+    }
+
+    suspend fun removeCustomBreak(title: String) {
+        context.settingsStore.edit { prefs ->
+            val list = prefs[Keys.customBreaks].orEmpty().split('\n').filter { it.isNotBlank() && it != title }
+            prefs[Keys.customBreaks] = list.joinToString("\n")
+        }
+    }
+
+    suspend fun setCatalogBreakEnabled(index: Int, enabled: Boolean) {
+        context.settingsStore.edit { prefs ->
+            val off = prefs[Keys.disabledBreaks].orEmpty()
+            prefs[Keys.disabledBreaks] = if (enabled) off - index.toString() else off + index.toString()
+        }
+    }
+
+    // --- level-up banner in the widget ---
+
+    val celebration: Flow<Celebration?> = context.settingsStore.data.map { prefs ->
+        prefs[Keys.celebrateLevel]?.let { Celebration(it, prefs[Keys.celebrateReward]) }
+    }
+
+    suspend fun setCelebration(c: Celebration?) {
+        context.settingsStore.edit { prefs ->
+            if (c == null) {
+                prefs.remove(Keys.celebrateLevel)
+                prefs.remove(Keys.celebrateReward)
+            } else {
+                prefs[Keys.celebrateLevel] = c.level
+                if (c.reward != null) prefs[Keys.celebrateReward] = c.reward else prefs.remove(Keys.celebrateReward)
+            }
+        }
+    }
+
     suspend fun current(): EnvySettings = envy.first()
 
     suspend fun update(transform: (EnvySettings) -> EnvySettings) {
@@ -49,6 +109,7 @@ class SettingsRepository(private val context: Context) {
             val s = transform(prefs.toSettings())
             prefs[Keys.enabled] = s.enabled
             prefs[Keys.step] = s.step.coerceIn(EnvySettings.MIN_STEP, EnvySettings.MAX_STEP)
+            prefs[Keys.levels] = s.levels
         }
     }
 
@@ -57,6 +118,7 @@ class SettingsRepository(private val context: Context) {
         return EnvySettings(
             enabled = this[Keys.enabled] ?: d.enabled,
             step = (this[Keys.step] ?: legacyStep() ?: d.step).coerceIn(EnvySettings.MIN_STEP, EnvySettings.MAX_STEP),
+            levels = this[Keys.levels] ?: d.levels,
         )
     }
 
@@ -72,3 +134,6 @@ class SettingsRepository(private val context: Context) {
         return (objection / 4.0).roundToInt()
     }
 }
+
+/** A level-up waiting to be celebrated (shown as a banner in the widget). */
+data class Celebration(val level: Int, val reward: String?)

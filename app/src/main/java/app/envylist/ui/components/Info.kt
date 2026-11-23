@@ -135,6 +135,10 @@ fun SymbolHelpContent(settings: EnvySettings, onClose: () -> Unit) {
         HelpRow(R.drawable.ic_more, MaterialTheme.colorScheme.onSurfaceVariant, R.string.help_more)
         HelpRow(R.drawable.ic_drag, MaterialTheme.colorScheme.onSurfaceVariant, R.string.help_drag)
         HelpRow(R.drawable.ic_archive, MaterialTheme.colorScheme.onSurfaceVariant, R.string.help_archive)
+        if (settings.levels) {
+            EmojiHelpRow("🌿", R.string.help_break)
+            EmojiHelpRow("⭐", R.string.help_level)
+        }
         Text(stringResource(R.string.help_envy), style = MaterialTheme.typography.bodyMedium)
         EnvyLadder(settings)
     }
@@ -146,6 +150,15 @@ fun SymbolHelpContent(settings: EnvySettings, onClose: () -> Unit) {
 private fun HelpRow(icon: Int, tint: Color, text: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun EmojiHelpRow(emoji: String, text: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 17.sp) }
         Spacer(Modifier.width(14.dp))
         Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
     }

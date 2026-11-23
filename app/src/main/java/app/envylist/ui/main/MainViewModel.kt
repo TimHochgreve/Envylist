@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.envylist.AppContainer
 import app.envylist.data.Board
+import app.envylist.data.Celebration
 import app.envylist.data.CycleResult
 import app.envylist.data.SettingsRepository
 import app.envylist.data.TaskEntity
@@ -50,6 +51,19 @@ class MainViewModel(
 
     /** A task that just shoved itself to the top. */
     val kicks = repo.kicks
+
+    val celebration: StateFlow<Celebration?> = repo.celebration.stateIn(viewModelScope, started, null)
+
+    fun clearCelebration() = launch { repo.clearCelebration() }
+
+    // --- breaks ---
+
+    val customBreaks: StateFlow<List<String>> = settingsRepo.customBreaks.stateIn(viewModelScope, started, emptyList())
+    val disabledBreaks: StateFlow<Set<Int>> = settingsRepo.disabledBreaks.stateIn(viewModelScope, started, emptySet())
+
+    fun addBreak(title: String) = launch { settingsRepo.addCustomBreak(title) }
+    fun removeBreak(title: String) = launch { settingsRepo.removeCustomBreak(title) }
+    fun setCatalogBreak(index: Int, enabled: Boolean) = launch { settingsRepo.setCatalogBreakEnabled(index, enabled) }
 
     init {
         viewModelScope.launch {

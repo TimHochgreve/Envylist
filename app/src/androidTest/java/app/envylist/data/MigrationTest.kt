@@ -1,0 +1,94 @@
+package app.envylist.data
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.envylist.domain.TaskKind
+import app.envylist.domain.TaskStatus
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Users carry their tasks from one version to the next. This builds a database exactly as
+ * 1.0–1.2 wrote it (from the exported schema 1.json), then opens it with the current app
+ * database, which runs the migration the same way an update on the phone does.
+ */
+@RunWith(AndroidJUnit4::class)
+class MigrationTest {
+
+    private val name = "migration-test.db"
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val app: Context = instrumentation.targetContext
+
+    @Before
+    @After
+    fun clean() {
+        app.deleteDatabase(name)
+    }
+
+    /** Creates the version-1 tables, indices and Room's identity hash, exactly as Room did. */
+    private fun createVersion1(fill: SQLiteDatabase.() -> Unit) {
+        val json = instrumentation.context.assets.open("app.envylist.data.AppDatabase/1.json")
+            .bufferedReader().use { JSONObject(it.readText()) }.getJSONObject("database")
+        val file = app.getDatabasePath(name).apply { parentFile?.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            val entities = json.getJSONArray("entities")
+            for (i in 0 until entities.length()) {
+                val e = entities.getJSONObject(i)
+                val table = e.getString("tableName")
+                db.execSQL(e.getString("createSql").replace("\${TABLE_NAME}", table))
+                val indices = e.optJSONArray("indices")
+                if (indices != null) {
+                    for (j in 0 until indices.length()) {
+                        db.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table))
+                    }
+                }
+            }
+            val setup = json.getJSONArray("setupQueries")
+            for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
+            db.version = 1
+            db.fill()
+        }
+    }
+
+    @Test
+    fun version1KeepsEverythingAndGetsStartingXp() {
+        createVersion1 {
+            execSQL("INSERT INTO lists (id, name, color, position, createdAt) VALUES (1, 'Haushalt', 0, 0, 0)")
+            execSQL(
+                "INSERT INTO tasks (id, listId, title, note, color, status, position, createdAt, envyBaseline, " +
+                    "completedAt, archivePendingAt, archivedAt) VALUES " +
+                    "(1, 1, 'Bad putzen', NULL, 0, 'OPEN', 0, 10, 10, NULL, NULL, NULL), " +
+                    "(2, 1, 'Müll', NULL, 0, 'DONE', 1, 10, 10, 50, NULL, 60)",
+            )
+            execSQL("INSERT INTO completions (id, taskId, listId, timestamp) VALUES (1, 2, 1, 50), (2, 9, 1, 70)")
+        }
+
+        val room = Room.databaseBuilder(app, AppDatabase::class.java, name).build()
+        try {
+            runBlocking {
+                val dao = room.taskDao()
+                // all lists and tasks are still there, as normal tasks
+                assertEquals(1, dao.lists().size)
+                val active = dao.active(1)
+                assertEquals(listOf("Bad putzen"), active.map { it.title })
+                assertEquals(TaskStatus.OPEN, active.single().status)
+                assertEquals(TaskKind.TASK, active.single().kind)
+                assertEquals("Müll", dao.task(2)?.title)
+                // every completion from before counts as calm work: 10 XP each
+                assertEquals(20, dao.totalXp())
+                // and the envy history survived
+                assertEquals(2, dao.completionsSince(2, 0) + dao.completionsSince(9, 0))
+            }
+        } finally {
+            room.close()
+        }
+    }
+}

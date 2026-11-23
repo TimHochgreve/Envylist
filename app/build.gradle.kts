@@ -21,9 +21,13 @@ android {
         applicationId = "app.envylist"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.3.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    // The migration test reads the exported Room schemas.
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
 
     signingConfigs {
         if (keystoreProps.containsKey("storeFile")) {
@@ -90,4 +94,6 @@ dependencies {
     implementation(libs.reorderable)
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }

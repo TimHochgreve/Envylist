@@ -9,7 +9,10 @@ import androidx.work.WorkManager
 import app.envylist.R
 import app.envylist.domain.Completion
 import app.envylist.domain.EnvyEngine
+import app.envylist.domain.EnvyLevel
 import app.envylist.domain.EnvySettings
+import app.envylist.domain.Progress
+import app.envylist.domain.TaskKind
 import app.envylist.domain.TaskItem
 import app.envylist.domain.TaskPalette
 import app.envylist.domain.TaskStatus
@@ -39,11 +42,18 @@ data class Board(
     val list: TaskListEntity?,
     val tasks: List<TaskItem>,
     val settings: EnvySettings,
+    /** The player's level; null when levels are switched off. */
+    val progress: Progress? = null,
 ) {
-    val doneCount: Int get() = tasks.count { it.status == TaskStatus.DONE }
-    val anyPending: Boolean get() = tasks.any { it.archivePending }
+    /** Real tasks only: breaks don't count in "3/8" and are not closed with "close all". */
+    val taskCount: Int get() = tasks.count { !it.isReward }
+    val doneCount: Int get() = tasks.count { !it.isReward && it.status == TaskStatus.DONE }
+    val anyPending: Boolean get() = tasks.any { !it.isReward && it.archivePending }
     fun objectorFor(task: TaskItem): TaskItem? = EnvyEngine.wouldObject(task, tasks, settings)
 }
+
+/** A level-up, with the break it brought (null if no break is active). */
+data class LevelUp(val level: Int, val reward: String?, val listId: Long)
 
 sealed interface CycleResult {
     data object Changed : CycleResult
@@ -80,7 +90,12 @@ class TaskRepository(
         dao.observeActive(listId),
         dao.observeCompletions(listId),
         settings.envy,
-    ) { list, tasks, completions, s -> Board(list, buildItems(tasks, completions, s), s) }
+        dao.observeTotalXp(),
+    ) { list, tasks, completions, s, xp ->
+        Board(list, buildItems(tasks, completions, s), s, if (s.levels) EnvyEngine.progress(xp) else null)
+    }
+
+    val totalXp: Flow<Int> = dao.observeTotalXp()
 
     suspend fun board(listId: Long): Board = observeBoard(listId).first()
 
@@ -117,14 +132,12 @@ class TaskRepository(
         dao.list(listId)?.let { dao.updateList(it.copy(name = name.trim())) }
     }
 
-    /** Deletes a list with all its tasks. Returns the id of a list that still exists. */
+    /**
+     * Deletes a list with all its tasks. Returns the id of a list that still exists.
+     * Its completions stay: they hold the XP you earned, so your level doesn't drop.
+     */
     suspend fun deleteList(listId: Long): Long {
-        write {
-            db.withTransaction {
-                dao.deleteCompletionsOfList(listId)
-                dao.deleteList(listId)
-            }
-        }
+        write { dao.deleteList(listId) }
         return ensureDefaultList()
     }
 
@@ -165,6 +178,7 @@ class TaskRepository(
      */
     suspend fun cycle(taskId: Long, force: Boolean = false): CycleResult {
         val task = dao.task(taskId) ?: return CycleResult.Unchanged
+        if (task.kind == TaskKind.REWARD) return enjoy(task)
         val next = EnvyEngine.nextStatus(task.status) ?: return CycleResult.Unchanged
         // Jealous tasks complain once: when you *start* another task.
         if (next == TaskStatus.IN_PROGRESS && !force) {
@@ -182,6 +196,27 @@ class TaskRepository(
                 dao.updateTask(if (next == TaskStatus.DONE) fresh.copy(status = next, completedAt = now) else fresh.copy(status = next))
             }
         }
+        return CycleResult.Changed
+    }
+
+    /**
+     * A break is enjoyed with a single tap: it lights up and leaves like a closed task.
+     * Tapping again within the grace period takes it back.
+     */
+    private suspend fun enjoy(task: TaskEntity): CycleResult {
+        write {
+            val t = dao.task(task.id) ?: return@write
+            if (t.archivedAt != null) return@write
+            val now = clock()
+            dao.updateTask(
+                if (t.archivePendingAt == null) {
+                    t.copy(status = TaskStatus.DONE, completedAt = now, archivePendingAt = now)
+                } else {
+                    t.copy(status = TaskStatus.OPEN, completedAt = null, archivePendingAt = null)
+                },
+            )
+        }
+        scheduleSweep()
         return CycleResult.Changed
     }
 
@@ -229,7 +264,7 @@ class TaskRepository(
     /** Tick (or untick) "close all finished" for a list. */
     suspend fun toggleCloseAllDone(listId: Long) {
         write {
-            val done = dao.active(listId).filter { it.status == TaskStatus.DONE }
+            val done = dao.active(listId).filter { it.status == TaskStatus.DONE && it.kind == TaskKind.TASK }
             if (done.isEmpty()) return@write
             val undo = done.any { it.archivePendingAt != null }
             val now = clock()
@@ -244,25 +279,104 @@ class TaskRepository(
      * kick themselves to the top. Returns true if some tasks are still pending.
      */
     suspend fun sweep(): Boolean {
-        val envyBefore: Map<Long, Map<Long, Int>> = write {
+        val outcome: SweepOutcome = write {
             val now = clock()
             val due = dao.pendingBefore(cutoff = now - CLOSE_GRACE_MS + 250)
-            if (due.isEmpty()) return@write emptyMap()
-            val before = due.map { it.listId }.distinct().associateWith { listId ->
-                board(listId).tasks.associate { it.id to it.envy }
+            if (due.isEmpty()) return@write SweepOutcome()
+            val before = due.map { it.listId }.distinct().associateWith { listId -> board(listId).tasks }
+            val s = settings.current()
+            val history = due.map { it.listId }.distinct().associateWith { listId ->
+                dao.completions(listId).map { Completion(it.taskId, it.timestamp, it.kind) }
             }
+            val xpBefore = dao.totalXp()
             db.withTransaction {
                 dao.archive(due.map { it.id }, now)
                 for (t in due) {
                     // Count each round of a chore once (also tasks finished before this rule existed).
                     val counted = t.completedAt != null && dao.completionsSince(t.id, t.completedAt) > 0
-                    if (!counted) dao.insertCompletion(CompletionEntity(taskId = t.id, listId = t.listId, timestamp = now))
+                    if (counted) continue
+                    // The more jealous a task was when you finished it, the more XP it brings. Breaks bring none.
+                    val xp = EnvyEngine.xpForClosing(
+                        t.id, t.kind, t.envyBaseline, t.completedAt, history[t.listId].orEmpty(), s,
+                    )
+                    dao.insertCompletion(
+                        CompletionEntity(taskId = t.id, listId = t.listId, timestamp = now, kind = t.kind, xp = xp),
+                    )
                 }
             }
-            before
+            SweepOutcome(
+                envyBefore = before.mapValues { (_, items) -> items.associate { it.id to it.envy } },
+                levelFrom = EnvyEngine.progress(xpBefore).level,
+                levelTo = EnvyEngine.progress(dao.totalXp()).level,
+                rewardListId = due.firstOrNull { it.kind == TaskKind.TASK }?.listId,
+            )
         }
-        for ((listId, before) in envyBefore) rearrangeAfterClosing(listId, before)
+        for ((listId, before) in outcome.envyBefore) rearrangeAfterClosing(listId, before)
+        if (outcome.rewardListId != null && outcome.levelTo > outcome.levelFrom) {
+            grantLevelUps(outcome.rewardListId, outcome.levelFrom, outcome.levelTo)
+        }
         return dao.earliestPending() != null
+    }
+
+    private data class SweepOutcome(
+        val envyBefore: Map<Long, Map<Long, Int>> = emptyMap(),
+        val levelFrom: Int = 0,
+        val levelTo: Int = 0,
+        val rewardListId: Long? = null,
+    )
+
+    // --- levels & breaks ---
+
+    private val _levelUps = MutableSharedFlow<LevelUp>(extraBufferCapacity = 4)
+
+    /** Level-ups as they happen (for the celebration in the app). */
+    val levelUps: SharedFlow<LevelUp> = _levelUps.asSharedFlow()
+
+    /** Pending level-up the widget shows as a banner until it is tapped. */
+    val celebration: Flow<Celebration?> = settings.celebration
+
+    /** Every new level puts a break at a random spot in the list the work was done in. */
+    private suspend fun grantLevelUps(listId: Long, from: Int, to: Int) {
+        if (!settings.current().levels) return
+        var last: LevelUp? = null
+        for (level in (from + 1)..to) {
+            val reward = EnvyEngine.pickReward(breakPool(), dao.recentRewardTitles(RECENT_BREAKS), random)
+            if (reward != null) {
+                write {
+                    val now = clock()
+                    val id = dao.insertTask(
+                        TaskEntity(
+                            listId = listId,
+                            title = reward,
+                            color = BREAK_GREEN,
+                            position = dao.maxPosition(listId) + 1,
+                            createdAt = now,
+                            envyBaseline = now,
+                            kind = TaskKind.REWARD,
+                        ),
+                    )
+                    // Breaks pop up somewhere in the list, a little surprise while scrolling.
+                    val others = dao.active(listId).map { it.id }.filter { it != id }
+                    val order = others.toMutableList().apply { add(random.nextInt(others.size + 1), id) }
+                    applyOrder(listId, order)
+                }
+            }
+            last = LevelUp(level, reward, listId).also { _levelUps.tryEmit(it) }
+        }
+        last?.let { settings.setCelebration(Celebration(it.level, it.reward)) }
+        refreshWidgets()
+    }
+
+    /** Active breaks: the catalog without the ones switched off, plus your own. */
+    suspend fun breakPool(): List<String> {
+        val catalog = context.resources.getStringArray(R.array.reward_catalog).toList()
+        val off = settings.disabledBreaks.first()
+        return catalog.filterIndexed { i, _ -> i !in off } + settings.customBreaks.first()
+    }
+
+    suspend fun clearCelebration() {
+        settings.setCelebration(null)
+        refreshWidgets()
     }
 
     private suspend fun rearrangeAfterClosing(listId: Long, envyBefore: Map<Long, Int>) {
@@ -363,10 +477,15 @@ class TaskRepository(
     companion object {
         const val CLOSE_GRACE_MS = 2_500L
 
+        /** Breaks among the newest this many (open or enjoyed) are not picked again. */
+        private const val RECENT_BREAKS = 5
+
+        const val BREAK_GREEN = 0xFF3FA34D.toInt()
+
         fun buildItems(tasks: List<TaskEntity>, completions: List<CompletionEntity>, s: EnvySettings): List<TaskItem> {
-            val events = completions.map { Completion(it.taskId, it.timestamp) }
+            val events = completions.map { Completion(it.taskId, it.timestamp, it.kind) }
             return tasks.map { t ->
-                val envy = EnvyEngine.envyOf(t.id, t.status, t.envyBaseline, events)
+                val envy = EnvyEngine.envyOf(t.id, t.status, t.envyBaseline, events, t.kind)
                 val thresholds = EnvyEngine.thresholdsFor(t.id, t.envyBaseline, s)
                 TaskItem(
                     id = t.id,
@@ -380,6 +499,7 @@ class TaskRepository(
                     archivePending = t.archivePendingAt != null,
                     completedAt = t.completedAt,
                     thresholds = thresholds,
+                    kind = t.kind,
                 )
             }
         }

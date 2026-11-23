@@ -40,7 +40,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.envylist.R
 import app.envylist.domain.EnvyLevel
 import app.envylist.domain.TaskItem
@@ -95,6 +98,7 @@ fun TaskRow(
     val urgency = TaskPalette.rowTint(task.level)
     val base by animateColorAsState(
         targetValue = when {
+            task.isReward -> lerp(MaterialTheme.colorScheme.surfaceContainerHigh, BreakGreen, 0.30f)
             done -> MaterialTheme.colorScheme.surfaceContainerLow
             urgency != null -> lerp(MaterialTheme.colorScheme.surfaceContainerHigh, Color(urgency), 0.30f)
             else -> MaterialTheme.colorScheme.surfaceContainerHigh
@@ -139,7 +143,7 @@ fun TaskRow(
                     .padding(vertical = 10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusIcon(task)
+                    if (task.isReward) BreakIcon() else StatusIcon(task)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = task.title,
@@ -147,9 +151,9 @@ fun TaskRow(
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontWeight = if (task.status == TaskStatus.IN_PROGRESS) FontWeight.Bold else FontWeight.Normal,
-                            textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
+                            textDecoration = if (done && !task.isReward) TextDecoration.LineThrough else TextDecoration.None,
                         ),
-                        color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        color = if (done && !task.isReward) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 if (speech != null) {
@@ -162,8 +166,8 @@ fun TaskRow(
                     )
                 }
             }
-            if (task.level != EnvyLevel.CALM) EnvyBadge(task, onClick = onEnvyInfo)
-            if (done) {
+            if (task.level != EnvyLevel.CALM && !task.isReward) EnvyBadge(task, onClick = onEnvyInfo)
+            if (done && !task.isReward) {
                 IconButton(onClick = onReset) {
                     Icon(
                         painterResource(R.drawable.ic_reset),
@@ -187,6 +191,18 @@ fun TaskRow(
                 modifier = dragHandle.padding(10.dp).size(20.dp),
             )
         }
+    }
+}
+
+/** Breaks show a leaf instead of the status circle. */
+@Composable
+fun BreakIcon(modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.cd_break)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.size(20.dp).semantics { contentDescription = description },
+    ) {
+        Text("🌿", fontSize = 16.sp)
     }
 }
 

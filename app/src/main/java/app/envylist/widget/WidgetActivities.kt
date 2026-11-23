@@ -56,10 +56,12 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.lifecycleScope
 import app.envylist.R
 import app.envylist.container
+import app.envylist.data.Celebration
 import app.envylist.data.TaskEntity
 import app.envylist.data.TaskListEntity
 import app.envylist.domain.EnvyVoice
 import app.envylist.domain.TaskItem
+import app.envylist.ui.components.CelebrationContent
 import app.envylist.ui.components.DialogScaffold
 import app.envylist.ui.components.ObjectionContent
 import app.envylist.ui.components.QuickAddSheet
@@ -124,6 +126,39 @@ class TaskActionsActivity : ComponentActivity() {
                             onDismiss = ::finish,
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- level-up
+
+/** Opened from the widget's level-up banner: the celebration with confetti and the break you earned. */
+class CelebrationActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setupFloatingWindow()
+        val repo = container.repository
+        setContent {
+            EnvyTheme {
+                val celebration by repo.celebration.collectAsState(initial = null)
+                var seen by remember { mutableStateOf<Celebration?>(null) }
+                LaunchedEffect(celebration) {
+                    // Keep showing the one we opened for, even after it was cleared.
+                    if (celebration != null && seen == null) seen = celebration
+                }
+                val close = {
+                    appLaunch { repo.clearCelebration() }
+                    finish()
+                }
+                DialogScaffold(onDismiss = close) {
+                    seen?.let { c -> CelebrationContent(level = c.level, reward = c.reward, onClose = close) }
+                }
+                LaunchedEffect(Unit) {
+                    // Nothing to celebrate (e.g. already seen in the app): just close.
+                    kotlinx.coroutines.delay(600)
+                    if (seen == null) finish()
                 }
             }
         }

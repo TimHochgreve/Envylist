@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,7 +51,7 @@ import app.envylist.domain.TaskPalette
 import app.envylist.ui.main.MainViewModel
 
 @Composable
-fun SettingsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
+fun SettingsScreen(viewModel: MainViewModel, onBack: () -> Unit, onOpenBreaks: () -> Unit) {
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val inset by viewModel.widgetBottomInset.collectAsStateWithLifecycle()
 
@@ -95,6 +96,25 @@ fun SettingsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            Spacer(Modifier.height(24.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.levels_enabled), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.levels_enabled_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = s.levels, onCheckedChange = { on -> viewModel.updateSettings { it.copy(levels = on) } })
+            }
+            if (s.levels) {
+                Spacer(Modifier.height(4.dp))
+                FilledTonalButton(onClick = onOpenBreaks, modifier = Modifier.fillMaxWidth()) {
+                    Text("🌿  " + stringResource(R.string.manage_breaks))
+                }
+            }
 
             Spacer(Modifier.height(24.dp))
             Text(stringResource(R.string.settings_widget), style = MaterialTheme.typography.titleMedium)

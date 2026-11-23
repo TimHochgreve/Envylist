@@ -23,6 +23,7 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
@@ -53,9 +54,12 @@ import androidx.glance.unit.ColorProvider
 import app.envylist.R
 import app.envylist.container
 import app.envylist.data.Board
+import app.envylist.data.Celebration
+import app.envylist.data.TaskRepository
 import app.envylist.data.TaskRepository.Placing
 import app.envylist.domain.EnvyLevel
 import app.envylist.domain.EnvyVoice
+import app.envylist.domain.Progress
 import app.envylist.domain.TaskItem
 import app.envylist.domain.TaskPalette
 import app.envylist.domain.TaskStatus
@@ -89,8 +93,9 @@ class TaskListWidget : GlanceAppWidget() {
             val board by remember(listId) { repo.observeBoard(listId) }.collectAsState(initial = null)
             val bottomInset by remember { context.container.settings.widgetBottomInset }.collectAsState(initial = 0)
             val placing by repo.placing.collectAsState()
+            val celebration by remember { repo.celebration }.collectAsState(initial = null)
             GlanceTheme {
-                WidgetBody(board, listId, appWidgetId, bottomInset, placing)
+                WidgetBody(board, listId, appWidgetId, bottomInset, placing, celebration)
             }
         }
     }
@@ -106,7 +111,14 @@ private fun color(argb: Int, alpha: Float = 1f): ColorProvider {
 }
 
 @Composable
-private fun WidgetBody(board: Board?, listId: Long, appWidgetId: Int, bottomInset: Int, placing: Placing?) {
+private fun WidgetBody(
+    board: Board?,
+    listId: Long,
+    appWidgetId: Int,
+    bottomInset: Int,
+    placing: Placing?,
+    celebration: Celebration?,
+) {
     val context = LocalContext.current
     // Move mode only applies to the list the picked task lives in.
     val moving = placing?.takeIf { it.listId == listId }?.let { p -> board?.tasks?.firstOrNull { it.id == p.taskId } }
@@ -127,6 +139,10 @@ private fun WidgetBody(board: Board?, listId: Long, appWidgetId: Int, bottomInse
             )
             else -> {
                 if (moving != null) PlacingHeader(moving) else Header(board, listId, appWidgetId)
+                if (moving == null) {
+                    board.progress?.let { LevelRow(it) }
+                    if (celebration != null && board.progress != null) CelebrationBanner(celebration)
+                }
                 Spacer(GlanceModifier.height(6.dp))
                 if (board.tasks.isEmpty()) {
                     Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
@@ -173,7 +189,7 @@ private fun Header(board: Board, listId: Long, appWidgetId: Int) {
             )
             Spacer(GlanceModifier.width(8.dp))
             Text(
-                text = context.getString(R.string.progress, board.doneCount, board.tasks.size),
+                text = context.getString(R.string.progress, board.doneCount, board.taskCount),
                 style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp),
             )
         }
@@ -187,6 +203,60 @@ private fun Header(board: Board, listId: Long, appWidgetId: Int) {
                 R.string.close_all_done,
                 actionRunCallback<CloseAllDoneAction>(actionParametersOf(WidgetKeys.ListId to listId)),
                 tint = if (board.anyPending) color(GLOW_GREEN) else GlanceTheme.colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Level badge and XP bar under the list name. */
+@Composable
+private fun LevelRow(progress: Progress) {
+    val context = LocalContext.current
+    Row(
+        modifier = GlanceModifier.fillMaxWidth().padding(start = 4.dp, end = 6.dp, top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = GlanceModifier.cornerRadius(9.dp).background(color(XP_VIOLET))
+                .padding(horizontal = 7.dp, vertical = 2.dp),
+        ) {
+            Text(
+                text = context.getString(R.string.level_short, progress.level),
+                style = TextStyle(color = color(0xFFFFFFFF.toInt()), fontSize = 11.sp, fontWeight = FontWeight.Bold),
+            )
+        }
+        Spacer(GlanceModifier.width(8.dp))
+        LinearProgressIndicator(
+            progress = progress.fraction,
+            modifier = GlanceModifier.defaultWeight().height(8.dp).cornerRadius(4.dp),
+            color = color(XP_PINK),
+            backgroundColor = GlanceTheme.colors.secondaryContainer,
+        )
+        Spacer(GlanceModifier.width(8.dp))
+        Text(
+            text = context.getString(R.string.xp_progress, progress.xpInLevel, progress.xpPerLevel),
+            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
+        )
+    }
+}
+
+/** A level-up waiting to be celebrated: tap opens the celebration window. */
+@Composable
+private fun CelebrationBanner(c: Celebration) {
+    val context = LocalContext.current
+    Box(
+        modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp)
+            .clickable(actionStartActivity(WidgetIntents.celebrate(context))),
+    ) {
+        Box(
+            modifier = GlanceModifier.fillMaxWidth().cornerRadius(14.dp).background(color(XP_GOLD))
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = context.getString(R.string.level_banner, c.level),
+                maxLines = 1,
+                style = TextStyle(color = color(0xFF3E2A00.toInt()), fontSize = 14.sp, fontWeight = FontWeight.Bold),
             )
         }
     }
@@ -312,6 +382,7 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
     val rowColor = when {
         moving?.id == task.id -> color(MOVE_ACCENT, 0.45f)
         task.archivePending -> color(GLOW_GREEN, 0.45f)
+        task.isReward -> color(TaskRepository.BREAK_GREEN, 0.30f)
         done -> GlanceTheme.colors.surface
         urgency != null -> color(urgency, 0.30f)
         else -> GlanceTheme.colors.secondaryContainer
@@ -320,6 +391,7 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
     val objector = board.objectorFor(task)
     val mainAction: Action? = when {
         placeAction != null -> placeAction
+        task.isReward -> actionRunCallback<CycleStatusAction>(actionParametersOf(WidgetKeys.TaskId to task.id))
         done -> null
         objector != null -> actionStartActivity(WidgetIntents.envyPrompt(context, task.id, objector.id))
         else -> actionRunCallback<CycleStatusAction>(actionParametersOf(WidgetKeys.TaskId to task.id))
@@ -348,16 +420,21 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
             val main = GlanceModifier.defaultWeight().padding(vertical = 6.dp)
             Column(if (mainAction != null) main.clickable(mainAction) else main) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusIcon(task)
+                    if (task.isReward) {
+                        Text(text = "🌿", style = TextStyle(fontSize = 14.sp), modifier = GlanceModifier.width(18.dp))
+                    } else {
+                        StatusIcon(task)
+                    }
                     Spacer(GlanceModifier.width(6.dp))
+                    val struck = done && !task.isReward
                     Text(
                         text = task.title,
                         maxLines = 4,
                         style = TextStyle(
-                            color = if (done) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface,
+                            color = if (struck) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface,
                             fontSize = 15.sp,
                             fontWeight = if (task.status == TaskStatus.IN_PROGRESS) FontWeight.Bold else FontWeight.Normal,
-                            textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
+                            textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
                         ),
                     )
                 }
@@ -376,11 +453,11 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
                 }
             }
 
-            if (task.level != EnvyLevel.CALM) {
+            if (task.level != EnvyLevel.CALM && !task.isReward) {
                 EnvyBadge(task, placeAction ?: actionStartActivity(WidgetIntents.envyInfo(context, task.id)))
             }
 
-            if (done) {
+            if (done && !task.isReward) {
                 RowIcon(
                     R.drawable.ic_reset, R.string.cd_reset,
                     placeAction ?: actionRunCallback<ResetAction>(actionParametersOf(WidgetKeys.TaskId to task.id)),
@@ -452,3 +529,6 @@ internal const val GLOW_GREEN = 0xFF43C463.toInt()
 internal const val DONE_GREEN = 0xFF2E9E5B.toInt()
 internal const val PROGRESS_YELLOW = 0xFFFFB300.toInt()
 internal const val MOVE_ACCENT = 0xFF8E6CEF.toInt()
+internal const val XP_VIOLET = 0xFF7C4DFF.toInt()
+internal const val XP_PINK = 0xFFD45DD8.toInt()
+internal const val XP_GOLD = 0xFFFFC857.toInt()
