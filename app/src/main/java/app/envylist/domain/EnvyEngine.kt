@@ -41,18 +41,21 @@ object EnvyEngine {
      */
     fun thresholdsFor(taskId: Long, baseline: Long, settings: EnvySettings): Thresholds {
         val random = Random(taskId * 1_000_003L xor baseline)
-        val targets = listOf(settings.level1, settings.level2, settings.level3, settings.objection)
-        var previousTarget = 0
+        val range = stepRange(settings.step)
         var reached = 0
-        val rolled = targets.map { target ->
-            val step = (target - previousTarget).coerceAtLeast(1)
-            previousTarget = target
-            val low = (step * (1 - STEP_VARIANCE)).roundToInt().coerceAtLeast(1)
-            val high = (step * (1 + STEP_VARIANCE)).roundToInt().coerceAtLeast(low)
-            reached += random.nextInt(low, high + 1)
+        val rolled = List(4) {
+            reached += random.nextInt(range.first, range.last + 1)
             reached
         }
         return Thresholds(rolled[0], rolled[1], rolled[2], rolled[3])
+    }
+
+    /** The possible size of one step for a given average step (10 → 5..15). */
+    fun stepRange(step: Int): IntRange {
+        val s = step.coerceAtLeast(1)
+        val low = (s * (1 - STEP_VARIANCE)).roundToInt().coerceAtLeast(1)
+        val high = (s * (1 + STEP_VARIANCE)).roundToInt().coerceAtLeast(low)
+        return low..high
     }
 
     /** Share of the times a task at objection level actually speaks up. Rarely enough not to nag. */

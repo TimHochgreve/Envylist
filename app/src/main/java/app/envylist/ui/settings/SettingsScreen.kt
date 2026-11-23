@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.envylist.R
 import app.envylist.data.SettingsRepository
+import app.envylist.domain.EnvyEngine
+import app.envylist.domain.EnvySettings
 import app.envylist.domain.EnvyLevel
 import app.envylist.domain.TaskPalette
 import app.envylist.ui.main.MainViewModel
@@ -84,18 +86,15 @@ fun SettingsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
 
-            Stepper(R.string.envy_level1, EnvyLevel.MILD, s.level1, 1, s.level2 - 1, s.enabled) { v ->
-                viewModel.updateSettings { it.copy(level1 = v) }
+            Stepper(R.string.envy_step, EnvyLevel.ANNOYED, s.step, EnvySettings.MIN_STEP, EnvySettings.MAX_STEP, s.enabled) { v ->
+                viewModel.updateSettings { it.copy(step = v) }
             }
-            Stepper(R.string.envy_level2, EnvyLevel.ANNOYED, s.level2, s.level1 + 1, s.level3 - 1, s.enabled) { v ->
-                viewModel.updateSettings { it.copy(level2 = v) }
-            }
-            Stepper(R.string.envy_level3, EnvyLevel.ANGRY, s.level3, s.level2 + 1, s.objection - 1, s.enabled) { v ->
-                viewModel.updateSettings { it.copy(level3 = v) }
-            }
-            Stepper(R.string.envy_objection, EnvyLevel.OBJECTION, s.objection, s.level3 + 1, 99, s.enabled) { v ->
-                viewModel.updateSettings { it.copy(objection = v) }
-            }
+            val range = EnvyEngine.stepRange(s.step)
+            Text(
+                stringResource(R.string.envy_step_desc, range.first, range.last),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             Spacer(Modifier.height(24.dp))
             Text(stringResource(R.string.settings_widget), style = MaterialTheme.typography.titleMedium)

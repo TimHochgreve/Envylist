@@ -8,7 +8,7 @@ import org.junit.Test
 
 class EnvyEngineTest {
 
-    private val settings = EnvySettings(level1 = 5, level2 = 10, level3 = 15, objection = 20)
+    private val settings = EnvySettings(step = 5) // levels at 5 / 10 / 15 / 20 for an average task
 
     private fun item(id: Long, envy: Int, status: TaskStatus = TaskStatus.OPEN, position: Int = id.toInt()) =
         TaskItem(
@@ -158,8 +158,15 @@ class EnvyEngineTest {
         assertEquals(EnvyEngine.thresholdsFor(7, 1_000L, s), EnvyEngine.thresholdsFor(7, 1_000L, s))
         assertTrue((1L..20L).any { EnvyEngine.thresholdsFor(7, 1_000L, s) != EnvyEngine.thresholdsFor(7, 1_000L + it, s) })
         // small steps never become zero
-        val tiny = EnvyEngine.thresholdsFor(3, 0L, EnvySettings(level1 = 1, level2 = 2, level3 = 3, objection = 4))
+        val tiny = EnvyEngine.thresholdsFor(3, 0L, EnvySettings(step = 1))
         assertTrue(tiny.level1 >= 1 && tiny.level2 > tiny.level1 && tiny.objection > tiny.level3)
+    }
+
+    @Test
+    fun stepRangeIsHalfToOneAndAHalf() {
+        assertEquals(5..15, EnvyEngine.stepRange(10))
+        assertEquals(3..9, EnvyEngine.stepRange(6))
+        assertEquals(1..2, EnvyEngine.stepRange(1))
     }
 
     @Test

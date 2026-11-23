@@ -47,11 +47,9 @@
 
     <string name="envy_enabled">Neid-Modus</string>
     <string name="envy_enabled_desc">Aufgaben werden neidisch, wenn andere vor ihnen erledigt werden.</string>
-    <string name="envy_level1">Leicht neidisch nach etwa</string>
-    <string name="envy_level2">Genervt nach etwa</string>
-    <string name="envy_level3">Richtig neidisch nach etwa</string>
-    <string name="envy_objection">Einspruch nach etwa</string>
-    <string name="envy_explainer">Jedes Mal, wenn du eine erledigte Aufgabe abschließt (Kästchen abhaken), werden alle anderen offenen Aufgaben derselben Liste ein bisschen neidischer – schließt du mehrere auf einmal ab, gleich mehrfach. Jede Aufgabe hat ihr eigenes Temperament: Für jede nächste Stufe braucht sie das Halbe bis Anderthalbfache des oben eingestellten Schritts, für jede Stufe neu ausgewürfelt (bei 10 also 5 bis 15 weitere), damit gemeinsam angelegte Aufgaben nicht alle im Chor meckern. Ab und zu schleicht sich eine neidische Aufgabe einen Platz nach oben – je neidischer, desto öfter. Auf der höchsten Stufe erhebt eine Aufgabe manchmal Einspruch, wenn du zuerst eine andere anfangen willst, und hin und wieder drängelt sie sich ganz nach oben. Vor dem Abschließen zählt nichts, versehentliches Abhaken kostet also nichts.</string>
+    <string name="envy_step">Neue Stufe nach etwa</string>
+    <string name="envy_step_desc">abgeschlossenen Aufgaben. Jede Aufgabe würfelt jede Stufe neu zwischen %1$d und %2$d aus, damit nicht alle gleichzeitig neidisch werden.</string>
+    <string name="envy_explainer">Jedes Mal, wenn du eine erledigte Aufgabe abschließt (Kästchen abhaken), werden alle anderen offenen Aufgaben derselben Liste ein bisschen neidischer – schließt du mehrere auf einmal ab, gleich mehrfach. Jede Aufgabe hat ihr eigenes Temperament: Für jede nächste Stufe braucht sie das Halbe bis Anderthalbfache des oben eingestellten Werts, für jede Stufe neu ausgewürfelt (bei 10 also 5 bis 15 weitere), damit gemeinsam angelegte Aufgaben nicht alle im Chor meckern. Ab und zu schleicht sich eine neidische Aufgabe einen Platz nach oben – je neidischer, desto öfter. Auf der höchsten Stufe erhebt eine Aufgabe manchmal Einspruch, wenn du zuerst eine andere anfangen willst, und hin und wieder drängelt sie sich ganz nach oben. Vor dem Abschließen zählt nichts, versehentliches Abhaken kostet also nichts.</string>
 
     <string name="yield_button">Na gut, du zuerst</string>
     <string name="proceed_button">Sorry, ich mach das trotzdem</string>

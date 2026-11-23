@@ -56,7 +56,7 @@ So the unpleasant chores can't hide at the bottom forever.
 - **Multiple lists**, multi-line tasks, drag & drop sorting.
 - **More than 90 voice lines** in English and German, depending on the task's mood.
 - **Tap to learn:** every envy badge and every symbol explains itself on tap.
-- All thresholds are adjustable, light and dark mode, Android themed icon.
+- Adjustable envy speed (one setting), light and dark mode, Android themed icon.
 
 ## Privacy
 
@@ -126,7 +126,7 @@ keyPassword=...
 Envy is not stored but derived: a task's envy is the number of completions of *other* tasks
 in its list since it was started. A completion only counts once the finished task is closed
 (moved to the archive), so an accidental tick costs nothing as long as you take it back before closing.
-The thresholds in the settings are steps: every task rolls each step anew within ±50 %
+The settings hold one average step per level: every task rolls each step anew within ±50 %
 (a step of 10 becomes 5–15 on top of the previous level), seeded from the task, so it stays stable.
 
 ## License

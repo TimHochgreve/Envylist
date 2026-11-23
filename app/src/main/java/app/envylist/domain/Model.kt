@@ -6,16 +6,21 @@ enum class TaskStatus { OPEN, IN_PROGRESS, DONE }
 /** How jealous a task currently is, derived from its envy points and the user's thresholds. */
 enum class EnvyLevel { CALM, MILD, ANNOYED, ANGRY, OBJECTION }
 
-/** The user's envy thresholds. Each task gets its own variation around them (see [EnvyEngine.thresholdsFor]). */
+/**
+ * Envy settings. [step] is how many closed tasks a task needs on average to reach its next level;
+ * every task rolls its own steps around it (see [EnvyEngine.thresholdsFor]).
+ */
 data class EnvySettings(
     val enabled: Boolean = true,
-    val level1: Int = 10,
-    val level2: Int = 20,
-    val level3: Int = 30,
-    val objection: Int = 40,
+    val step: Int = 10,
 ) {
-    /** The thresholds as set, without any per-task variation. */
-    val average: Thresholds get() = Thresholds(level1, level2, level3, objection)
+    /** Where an average task reaches each level. */
+    val average: Thresholds get() = Thresholds(step, 2 * step, 3 * step, 4 * step)
+
+    companion object {
+        const val MIN_STEP = 1
+        const val MAX_STEP = 30
+    }
 }
 
 /** Envy points at which one particular task reaches each level. */

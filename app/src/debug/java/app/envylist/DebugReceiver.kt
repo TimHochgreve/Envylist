@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
  * Test hook for debug builds (adb input cannot type umlauts):
  *
  *   adb shell am broadcast -n app.envylist/.DebugReceiver -a add --es title "Wäsche waschen"
- *   adb shell am broadcast -n app.envylist/.DebugReceiver -a envy --ei l1 1 --ei l2 2 --ei l3 3 --ei obj 4
+ *   adb shell am broadcast -n app.envylist/.DebugReceiver -a envy --ei step 1
  *   adb shell am broadcast -n app.envylist.debug/app.envylist.DebugReceiver -a demo   (screenshot data)
  */
 class DebugReceiver : BroadcastReceiver() {
@@ -21,7 +21,7 @@ class DebugReceiver : BroadcastReceiver() {
         fun t(german: String, english: String) = if (de) german else english
         val listId = r.ensureDefaultList()
         r.renameList(listId, t("Haushalt", "Household"))
-        context.container.settings.update { it.copy(level1 = 1, level2 = 3, level3 = 5, objection = 7) }
+        context.container.settings.update { it.copy(step = 2) }
         // finished-and-gone chores: their completions make the others jealous
         suspend fun others(n: Int) = repeat(n) {
             kotlinx.coroutines.delay(5)
@@ -72,12 +72,7 @@ class DebugReceiver : BroadcastReceiver() {
                         }
                     }
                     "envy" -> c.settings.update {
-                        it.copy(
-                            level1 = intent.getIntExtra("l1", it.level1),
-                            level2 = intent.getIntExtra("l2", it.level2),
-                            level3 = intent.getIntExtra("l3", it.level3),
-                            objection = intent.getIntExtra("obj", it.objection),
-                        )
+                        it.copy(step = intent.getIntExtra("step", it.step))
                     }
                 }
                 c.repository.refreshWidgets()

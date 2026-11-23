@@ -83,10 +83,10 @@ fun EnvyInfoContent(task: TaskItem, settings: EnvySettings, onClose: () -> Unit)
 @Composable
 fun EnvyLadder(settings: EnvySettings, current: EnvyLevel? = null) {
     val steps = listOf(
-        EnvyLevel.MILD to settings.level1,
-        EnvyLevel.ANNOYED to settings.level2,
-        EnvyLevel.ANGRY to settings.level3,
-        EnvyLevel.OBJECTION to settings.objection,
+        EnvyLevel.MILD to settings.average.level1,
+        EnvyLevel.ANNOYED to settings.average.level2,
+        EnvyLevel.ANGRY to settings.average.level3,
+        EnvyLevel.OBJECTION to settings.average.objection,
     )
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         steps.forEach { (level, from) ->
