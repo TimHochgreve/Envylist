@@ -49,8 +49,8 @@ So the unpleasant chores can't hide at the bottom forever.
 
 Envylist also has a carrot, not just a stick. Every closed task earns XP – the more jealous it was,
 the more it is worth (10 XP for a calm task, up to 38 for one that was objecting). Every 80 XP you reach
-a new level, with confetti, and a **break** pops up somewhere in your list: a green task that does you good,
-like *Take a walk in the park*, *Meet up with friends* or *Just chill for a while*.
+a new level, with confetti, and a **break** pops up somewhere in your list: a green task that is simply fun,
+like *Go get an ice cream*, *Catch up with friends* or *Just chill for a while*.
 
 Breaks are never jealous and never complain. Enjoying one even calms the others down a little.
 Pick from 30 built-in suggestions and add your own – even a single favourite is fine.

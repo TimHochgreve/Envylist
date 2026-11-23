@@ -135,36 +135,36 @@
 
     <!-- Breaks: catalog. Same order in every language (switched-off ones are stored by index) -->
     <string-array name="reward_catalog">
-        <item>Take a walk in the park</item>
-        <item>Meet up with friends</item>
+        <item>Stroll through the park</item>
+        <item>Catch up with friends</item>
         <item>Just chill for a while</item>
-        <item>Read a chapter</item>
-        <item>Listen to your favourite music</item>
-        <item>Take a nap</item>
-        <item>Call someone you like</item>
-        <item>A round of exercise</item>
-        <item>Cook something tasty</item>
+        <item>Get lost in a few pages</item>
+        <item>Music on, eyes closed</item>
+        <item>Treat yourself to a nap</item>
+        <item>Call someone who makes you laugh</item>
+        <item>Dance around the room, nobody\'s watching</item>
+        <item>Treat yourself to something delicious</item>
         <item>Take a warm bath</item>
-        <item>Enjoy a coffee or tea</item>
-        <item>Get some fresh air</item>
-        <item>One episode of your show</item>
+        <item>Coffee or tea, in peace</item>
+        <item>Sit on a bench in the sun</item>
+        <item>One episode of your favourite show</item>
         <item>Go get an ice cream</item>
-        <item>Go for a bike ride</item>
-        <item>Do something creative</item>
-        <item>Stretch and breathe</item>
-        <item>Play a game</item>
-        <item>Message your family</item>
-        <item>Sit in a café</item>
-        <item>Five minutes of doing nothing</item>
-        <item>Walk a route you\'ve never taken</item>
-        <item>Soak up some sun</item>
+        <item>Hop on your bike and just ride</item>
+        <item>Doodle a little</item>
+        <item>Stretch out like a cat</item>
+        <item>Play a round of something</item>
+        <item>Send someone a funny meme</item>
+        <item>Sit in a café and people-watch</item>
+        <item>Five minutes of doing absolutely nothing</item>
+        <item>Take the scenic route, just because</item>
+        <item>Watch the clouds or the stars</item>
         <item>Listen to an audiobook or podcast</item>
-        <item>Sit somewhere green</item>
-        <item>Dance, even on your own</item>
+        <item>Laze around somewhere green</item>
+        <item>Blanket, sofa, favourite film</item>
         <item>Photograph something beautiful</item>
-        <item>Go to bed early</item>
-        <item>Enjoy a favourite snack</item>
-        <item>Make someone\'s day</item>
+        <item>Get extra cosy in bed tonight</item>
+        <item>Enjoy your favourite snack</item>
+        <item>Send someone a compliment</item>
     </string-array>
 
     <!-- Breaks speak gently -->
@@ -178,8 +178,8 @@
         <item>I\'m the nicest task on the list 🌼</item>
         <item>No pressure – only when it suits you 🍃</item>
         <item>You worked hard. Now it\'s my turn! 🌿</item>
-        <item>I\'ll do you good, promise 💚</item>
-        <item>A break is productive too 😌</item>
+        <item>I\'m the fun part of the list 🎈</item>
+        <item>No guilty conscience today 😌</item>
         <item>I\'m waiting patiently – unlike the others 😇</item>
     </string-array>
 
@@ -193,7 +193,7 @@
         <item>Rested? Then we\'re not mad anymore. 🌿</item>
         <item>Breathe. We\'re not going anywhere. 🌳</item>
         <item>Okay, we\'re a bit more patient again. 😌</item>
-        <item>Nice that you\'re doing something good for yourself. 💚</item>
+        <item>You look relaxed. Suits you! 😎</item>
         <item>Took a break? We forgive you a little. 🌱</item>
         <item>You deserved that. Even we say so. 🙂</item>
         <item>Freshly rested? Perfect, we have something for you… 👀</item>

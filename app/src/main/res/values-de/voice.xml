@@ -135,36 +135,36 @@
 
     <!-- Erholungen: Katalog. Reihenfolge wie in values/voice.xml (abgewählte werden per Index gespeichert) -->
     <string-array name="reward_catalog">
-        <item>Im Park spazieren gehen</item>
-        <item>Freunde treffen</item>
+        <item>Durch den Park schlendern</item>
+        <item>Mit Freunden quatschen</item>
         <item>Einfach mal chillen</item>
-        <item>Ein Kapitel lesen</item>
-        <item>Lieblingsmusik hören</item>
-        <item>Ein Nickerchen machen</item>
-        <item>Jemanden anrufen, den du magst</item>
-        <item>Eine Runde Sport</item>
-        <item>Etwas Leckeres kochen</item>
+        <item>Ein paar Seiten schmökern</item>
+        <item>Musik an, Augen zu</item>
+        <item>Ein Nickerchen gönnen</item>
+        <item>Mit jemandem telefonieren, der dich zum Lachen bringt</item>
+        <item>Durchs Zimmer tanzen, keiner guckt</item>
+        <item>Dir was richtig Leckeres gönnen</item>
         <item>Ein warmes Bad nehmen</item>
-        <item>Einen Kaffee oder Tee genießen</item>
-        <item>Raus an die frische Luft</item>
-        <item>Eine Folge deiner Serie</item>
-        <item>Ein Eis essen gehen</item>
-        <item>Fahrrad fahren</item>
-        <item>Etwas Kreatives machen</item>
-        <item>Dehnen und durchatmen</item>
-        <item>Ein Spiel spielen</item>
-        <item>Der Familie schreiben</item>
-        <item>Im Café sitzen</item>
-        <item>Fünf Minuten nichts tun</item>
-        <item>Einen neuen Weg spazieren</item>
-        <item>Sonne tanken</item>
+        <item>Kaffee oder Tee in aller Ruhe</item>
+        <item>Auf einer Bank in der Sonne sitzen</item>
+        <item>Eine Folge deiner Lieblingsserie</item>
+        <item>Ein Eis holen gehen</item>
+        <item>Aufs Rad und einfach drauflos</item>
+        <item>Ein bisschen rumkritzeln</item>
+        <item>Ausgiebig räkeln wie eine Katze</item>
+        <item>Eine Runde zocken</item>
+        <item>Jemandem ein lustiges Meme schicken</item>
+        <item>Im Café sitzen und Leute beobachten</item>
+        <item>Fünf Minuten gar nichts tun</item>
+        <item>Einen Umweg nehmen, nur weil\'s schön ist</item>
+        <item>Wolken oder Sterne gucken</item>
         <item>Ein Hörbuch oder einen Podcast hören</item>
-        <item>Im Grünen sitzen</item>
-        <item>Tanzen, auch allein</item>
+        <item>Im Grünen faulenzen</item>
+        <item>Kuscheldecke und Lieblingsfilm</item>
         <item>Etwas Schönes fotografieren</item>
-        <item>Früh schlafen gehen</item>
-        <item>Einen Lieblingssnack genießen</item>
-        <item>Jemandem eine Freude machen</item>
+        <item>Heute extra gemütlich ins Bett</item>
+        <item>Deinen Lieblingssnack genießen</item>
+        <item>Jemandem ein Kompliment schicken</item>
     </string-array>
 
     <!-- Erholungen sprechen sanft -->
@@ -178,8 +178,8 @@
         <item>Ich bin die schönste Aufgabe auf der Liste 🌼</item>
         <item>Kein Druck – nur, wenn\'s passt 🍃</item>
         <item>Du hast hart gearbeitet. Jetzt ich! 🌿</item>
-        <item>Ich tu dir gut, versprochen 💚</item>
-        <item>Pause ist auch produktiv 😌</item>
+        <item>Ich bin der Spaß-Teil der Liste 🎈</item>
+        <item>Heute ganz ohne schlechtes Gewissen 😌</item>
         <item>Ich warte geduldig – anders als die anderen 😇</item>
     </string-array>
 
@@ -193,7 +193,7 @@
         <item>Erholt? Dann sind wir dir auch nicht mehr böse. 🌿</item>
         <item>Durchatmen. Wir laufen nicht weg. 🌳</item>
         <item>Okay, wir sind wieder etwas geduldiger. 😌</item>
-        <item>Schön, dass du dir was Gutes tust. 💚</item>
+        <item>Siehst entspannt aus. Steht dir! 😎</item>
         <item>Pause gemacht? Wir verzeihen dir ein Stück. 🌱</item>
         <item>Das hast du dir verdient. Sagen sogar wir. 🙂</item>
         <item>Frisch erholt? Perfekt, wir hätten da was… 👀</item>
