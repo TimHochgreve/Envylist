@@ -133,38 +133,18 @@
         <item>If I had eyes, I\'d roll them right now. 🙄</item>
     </string-array>
 
-    <!-- Breaks: catalog. Same order in every language (switched-off ones are stored by index) -->
+    <!-- Treats: real rewards, never advice. Same order in every language (switched-off ones are stored by index) -->
     <string-array name="reward_catalog">
-        <item>Stroll through the park</item>
-        <item>Catch up with friends</item>
-        <item>Just chill for a while</item>
-        <item>Get lost in a few pages</item>
-        <item>Music on, eyes closed</item>
-        <item>Treat yourself to a nap</item>
-        <item>Call someone who makes you laugh</item>
-        <item>Dance around the room, nobody\'s watching</item>
-        <item>Treat yourself to something delicious</item>
-        <item>Take a warm bath</item>
-        <item>Coffee or tea, in peace</item>
-        <item>Sit on a bench in the sun</item>
-        <item>One episode of your favourite show</item>
-        <item>Go get an ice cream</item>
-        <item>Hop on your bike and just ride</item>
-        <item>Doodle a little</item>
-        <item>Stretch out like a cat</item>
-        <item>Play a round of something</item>
-        <item>Send someone a funny meme</item>
-        <item>Sit in a café and people-watch</item>
-        <item>Five minutes of doing absolutely nothing</item>
-        <item>Take the scenic route, just because</item>
-        <item>Watch the clouds or the stars</item>
-        <item>Listen to an audiobook or podcast</item>
-        <item>Laze around somewhere green</item>
-        <item>Blanket, sofa, favourite film</item>
-        <item>Photograph something beautiful</item>
-        <item>Get extra cosy in bed tonight</item>
-        <item>Enjoy your favourite snack</item>
-        <item>Send someone a compliment</item>
+        <item>Go get yourself an ice cream 🍦</item>
+        <item>A slice of cake, just because 🍰</item>
+        <item>Order something tasty tonight 🍕</item>
+        <item>One episode of your show – or two 📺</item>
+        <item>Play a round of your game 🎮</item>
+        <item>You\'re done for today! The rest can wait 🛋️</item>
+        <item>Buy that little thing you\'ve wanted for a while 🛍️</item>
+        <item>A nap. You\'ve earned it 😴</item>
+        <item>Hot chocolate with extra cream ☕</item>
+        <item>Drinks with friends 🍻</item>
     </string-array>
 
     <!-- Breaks speak gently -->

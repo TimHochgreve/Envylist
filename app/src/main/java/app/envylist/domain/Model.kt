@@ -55,8 +55,21 @@ data class Completion(val taskId: Long, val timestamp: Long, val kind: TaskKind 
 
 /** The player's level, derived from all XP ever earned. */
 data class Progress(val totalXp: Int) {
-    val level: Int get() = totalXp / EnvyEngine.XP_PER_LEVEL + 1
-    val xpInLevel: Int get() = totalXp % EnvyEngine.XP_PER_LEVEL
-    val xpPerLevel: Int get() = EnvyEngine.XP_PER_LEVEL
+    val level: Int
+    val xpInLevel: Int
+    val xpPerLevel: Int
+
+    init {
+        var level = 1
+        var rest = totalXp.coerceAtLeast(0)
+        while (rest >= EnvyEngine.xpToNext(level)) {
+            rest -= EnvyEngine.xpToNext(level)
+            level++
+        }
+        this.level = level
+        xpInLevel = rest
+        xpPerLevel = EnvyEngine.xpToNext(level)
+    }
+
     val fraction: Float get() = xpInLevel / xpPerLevel.toFloat()
 }

@@ -36,16 +36,19 @@ object EnvyEngine {
 
     // --- levels & XP ---
 
-    /** XP needed for every level; the same for each level. */
-    const val XP_PER_LEVEL = 80
+    /** XP needed for the first levels (1→2, 2→3, …): the first ones come quickly. */
+    val LEVEL_COSTS = listOf(20, 28, 38, 48)
 
-    /** XP for closing a task: the more jealous it was, the more it is worth (calm 10 … objection 38). */
+    /** XP needed to get from [level] to the next one; after the first few it stays the same. */
+    fun xpToNext(level: Int): Int = LEVEL_COSTS.getOrElse(level - 1) { LEVEL_COSTS.last() }
+
+    /** XP for closing a task: the more jealous it was, the more it is worth (calm 5 … objection 19). */
     fun xpFor(level: EnvyLevel): Int = when (level) {
-        EnvyLevel.CALM -> 10
-        EnvyLevel.MILD -> 12
-        EnvyLevel.ANNOYED -> 16
-        EnvyLevel.ANGRY -> 24
-        EnvyLevel.OBJECTION -> 38
+        EnvyLevel.CALM -> 5
+        EnvyLevel.MILD -> 8
+        EnvyLevel.ANNOYED -> 11
+        EnvyLevel.ANGRY -> 14
+        EnvyLevel.OBJECTION -> 19
     }
 
     /**
@@ -71,11 +74,17 @@ object EnvyEngine {
     fun progress(totalXp: Int): Progress = Progress(totalXp.coerceAtLeast(0))
 
     /**
-     * Picks the next break: random, but not one that is open right now or was among the most recent
-     * ones. With a small pool the rule loosens (at least no direct repeat); with a single break it is
-     * always that one. Null when no break is active at all.
+     * Picks the next treat: random, but not one that is open right now or was among the most recent
+     * ones. With a small pool the rule loosens (at least no direct repeat); with a single treat it is
+     * always that one. Your [own] treats come first: every other time one of them is picked, so they
+     * don't get lost among the suggestions. Null when no treat is active at all.
      */
-    fun pickReward(pool: List<String>, recent: List<String>, random: Random): String? {
+    fun pickReward(pool: List<String>, recent: List<String>, random: Random, own: List<String> = emptyList()): String? {
+        if (own.isNotEmpty() && random.nextBoolean()) pickFrom(own, recent, random)?.let { return it }
+        return pickFrom(pool + own, recent, random)
+    }
+
+    private fun pickFrom(pool: List<String>, recent: List<String>, random: Random): String? {
         val choices = pool.distinct()
         if (choices.isEmpty()) return null
         val fresh = choices - recent.toSet()

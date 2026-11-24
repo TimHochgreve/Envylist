@@ -225,16 +225,23 @@ class EnvyEngineTest {
     }
 
     @Test
-    fun xpGrowsWithEnvyAndLevelsStayEqual() {
-        val xp = EnvyLevel.entries.map(EnvyEngine::xpFor)
-        assertEquals(listOf(10, 12, 16, 24, 38), xp)
-        // eight calm tasks make one level
-        assertEquals(1, EnvyEngine.progress(79).level)
-        assertEquals(2, EnvyEngine.progress(80).level)
-        assertEquals(0, EnvyEngine.progress(80).xpInLevel)
-        assertEquals(4, EnvyEngine.progress(3 * 80 + 5).level)
-        assertEquals(5, EnvyEngine.progress(3 * 80 + 5).xpInLevel)
-        assertEquals(0.5f, EnvyEngine.progress(40).fraction)
+    fun xpGrowsWithEnvyAndFirstLevelsComeQuickly() {
+        assertEquals(listOf(5, 8, 11, 14, 19), EnvyLevel.entries.map(EnvyEngine::xpFor))
+        // levels cost 20, 28, 38, 48 and then 48 each: totals 20, 48, 86, 134, 182 …
+        assertEquals(1, EnvyEngine.progress(19).level)
+        assertEquals(2, EnvyEngine.progress(20).level)
+        assertEquals(0, EnvyEngine.progress(20).xpInLevel)
+        assertEquals(28, EnvyEngine.progress(20).xpPerLevel)
+        assertEquals(3, EnvyEngine.progress(48).level)
+        assertEquals(4, EnvyEngine.progress(86).level)
+        assertEquals(5, EnvyEngine.progress(134).level)
+        assertEquals(6, EnvyEngine.progress(182).level)
+        assertEquals(48, EnvyEngine.progress(182).xpPerLevel)
+        assertEquals(10, EnvyEngine.progress(10 * 48 + 134 + 7).level + 0 - 5) // 10 more levels after level 5
+        assertEquals(7, EnvyEngine.progress(10 * 48 + 134 + 7).xpInLevel)
+        assertEquals(0.5f, EnvyEngine.progress(10).fraction)
+        // four calm tasks for the first level
+        assertEquals(2, EnvyEngine.progress(4 * EnvyEngine.xpFor(EnvyLevel.CALM)).level)
     }
 
     @Test
@@ -245,9 +252,9 @@ class EnvyEngineTest {
         val xp = EnvyEngine.xpForClosing(1, TaskKind.TASK, baseline = 0, completedAt = 130, completions = later, settings = s)
         val expected = EnvyEngine.xpFor(EnvyEngine.level(12, s, EnvyEngine.thresholdsFor(1, 0, s)))
         assertEquals(expected, xp)
-        assertTrue(xp > 10) // a jealous task is worth more than a calm one
+        assertTrue(xp > 5) // a jealous task is worth more than a calm one
         assertEquals(0, EnvyEngine.xpForClosing(2, TaskKind.REWARD, 0, 130, later, s))
-        assertEquals(10, EnvyEngine.xpForClosing(1, TaskKind.TASK, 0, 130, later, s.copy(enabled = false)))
+        assertEquals(5, EnvyEngine.xpForClosing(1, TaskKind.TASK, 0, 130, later, s.copy(enabled = false)))
     }
 
     @Test
@@ -266,6 +273,18 @@ class EnvyEngineTest {
         // a single break is always that one, even if it just came
         assertEquals("Chillen", EnvyEngine.pickReward(listOf("Chillen"), recent = listOf("Chillen"), random = kotlin.random.Random(1)))
         assertNull(EnvyEngine.pickReward(emptyList(), recent = emptyList(), random = kotlin.random.Random(1)))
+    }
+
+    @Test
+    fun ownTreatsComeUpOften() {
+        val catalog = (1..10).map { "Vorschlag $it" }
+        val picks = (1..400).map {
+            EnvyEngine.pickReward(catalog, recent = emptyList(), random = kotlin.random.Random(it), own = listOf("Sauna"))
+        }
+        val own = picks.count { it == "Sauna" } / 400.0
+        assertTrue("own share was $own", own > 0.45) // about half plus its normal chance, never lost among 10
+        // with only your own treat active, it is always that one
+        assertEquals("Sauna", EnvyEngine.pickReward(emptyList(), listOf("Sauna"), kotlin.random.Random(3), own = listOf("Sauna")))
     }
 
     @Test

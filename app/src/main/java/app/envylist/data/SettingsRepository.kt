@@ -24,7 +24,8 @@ class SettingsRepository(private val context: Context) {
         val step = intPreferencesKey("envy_step")
         val levels = booleanPreferencesKey("levels_enabled")
         val customBreaks = stringPreferencesKey("breaks_custom")
-        val disabledBreaks = stringSetPreferencesKey("breaks_disabled")
+        // v2: the suggestion list was replaced in 1.3.1, so switches from 1.3.0 would hit the wrong entries.
+        val disabledBreaks = stringSetPreferencesKey("breaks_disabled_v2")
         val celebrateLevel = intPreferencesKey("celebrate_level")
         val celebrateReward = stringPreferencesKey("celebrate_reward")
         val widgetBottomInset = intPreferencesKey("widget_bottom_inset")

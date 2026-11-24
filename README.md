@@ -45,15 +45,15 @@ On the objection level a task sometimes speaks up **before** you start another o
 and a task that gets ignored long enough eventually pushes itself to the top.
 So the unpleasant chores can't hide at the bottom forever.
 
-## Levels & breaks
+## Levels & treats
 
 Envylist also has a carrot, not just a stick. Every closed task earns XP – the more jealous it was,
 the more it is worth. How much exactly stays a little secret: the bar just fills up. When it is full you reach
-a new level, with confetti, and a **break** pops up somewhere in your list: a green task that is simply fun,
-like *Go get an ice cream*, *Catch up with friends* or *Just chill for a while*.
+a new level, with confetti, and a **treat** pops up somewhere in your list: a green task just for you,
+like *Go get yourself an ice cream*, *Order something tasty tonight* or *You're done for today!*
 
-Breaks are never jealous and never complain. Enjoying one even calms the others down a little.
-Pick from 30 built-in suggestions and add your own – even a single favourite is fine.
+Treats are never jealous and never complain. Enjoying one even calms the others down a little.
+Add your own favourite treats – they come up more often than the 10 built-in suggestions.
 
 ## Features
 
@@ -99,7 +99,7 @@ Requires Android 8.0 or newer.
 | ☐ | close: moves to the archive |
 | ⋮ | task menu: move, edit, delete |
 | 👀 😒 😤 🤬 | envy levels – tap for details |
-| 🌿 | break – tap when you enjoyed it |
+| 🌿 | treat – tap when you enjoyed it |
 | ③ ▰▰▱ | your level – the bar fills as you close tasks |
 
 ---

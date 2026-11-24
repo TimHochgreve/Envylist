@@ -187,11 +187,14 @@ fun LevelBar(progress: Progress, modifier: Modifier = Modifier) {
     }
 }
 
-/** How a gain is put into words: a calm task is "+XP", a big clean-up "+tons of XP!". */
+/**
+ * How a gain is put into words: one calm task (5) is "+XP", a jealous one or two calm ones "+lots of XP",
+ * an objecting task or several at once "+loads of XP", a big clean-up "+tons of XP!".
+ */
 private fun gainWord(xp: Int): Int = when {
-    xp >= 60 -> R.string.xp_gain_huge
-    xp >= 30 -> R.string.xp_gain_great
-    xp >= 15 -> R.string.xp_gain_good
+    xp >= 30 -> R.string.xp_gain_huge
+    xp >= 16 -> R.string.xp_gain_great
+    xp >= 8 -> R.string.xp_gain_good
     else -> R.string.xp_gain_small
 }
 

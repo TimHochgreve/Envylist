@@ -2,7 +2,6 @@ package app.envylist.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.envylist.domain.TaskKind
@@ -33,9 +32,9 @@ class MigrationTest {
         app.deleteDatabase(name)
     }
 
-    /** Creates the version-1 tables, indices and Room's identity hash, exactly as Room did. */
-    private fun createVersion1(fill: SQLiteDatabase.() -> Unit) {
-        val json = instrumentation.context.assets.open("app.envylist.data.AppDatabase/1.json")
+    /** Creates the tables, indices and Room's identity hash of an old [version], exactly as Room did. */
+    private fun createVersion(version: Int, fill: SQLiteDatabase.() -> Unit) {
+        val json = instrumentation.context.assets.open("app.envylist.data.AppDatabase/$version.json")
             .bufferedReader().use { JSONObject(it.readText()) }.getJSONObject("database")
         val file = app.getDatabasePath(name).apply { parentFile?.mkdirs() }
         SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
@@ -53,14 +52,14 @@ class MigrationTest {
             }
             val setup = json.getJSONArray("setupQueries")
             for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
-            db.version = 1
+            db.version = version
             db.fill()
         }
     }
 
     @Test
     fun version1KeepsEverythingAndGetsStartingXp() {
-        createVersion1 {
+        createVersion(1) {
             execSQL("INSERT INTO lists (id, name, color, position, createdAt) VALUES (1, 'Haushalt', 0, 0, 0)")
             execSQL(
                 "INSERT INTO tasks (id, listId, title, note, color, status, position, createdAt, envyBaseline, " +
@@ -71,7 +70,7 @@ class MigrationTest {
             execSQL("INSERT INTO completions (id, taskId, listId, timestamp) VALUES (1, 2, 1, 50), (2, 9, 1, 70)")
         }
 
-        val room = Room.databaseBuilder(app, AppDatabase::class.java, name).build()
+        val room = AppDatabase.builder(app, name).build()
         try {
             runBlocking {
                 val dao = room.taskDao()
@@ -82,10 +81,39 @@ class MigrationTest {
                 assertEquals(TaskStatus.OPEN, active.single().status)
                 assertEquals(TaskKind.TASK, active.single().kind)
                 assertEquals("Müll", dao.task(2)?.title)
-                // every completion from before counts as calm work: 10 XP each
-                assertEquals(20, dao.totalXp())
+                // every completion from before counts as calm work: 5 XP each
+                assertEquals(10, dao.totalXp())
                 // and the envy history survived
                 assertEquals(2, dao.completionsSince(2, 0) + dao.completionsSince(9, 0))
+            }
+        } finally {
+            room.close()
+        }
+    }
+
+    @Test
+    fun version2XpIsRebalanced() {
+        createVersion(2) {
+            execSQL("INSERT INTO lists (id, name, color, position, createdAt) VALUES (1, 'Haushalt', 0, 0, 0)")
+            execSQL(
+                "INSERT INTO tasks (id, listId, title, note, color, status, position, createdAt, envyBaseline, " +
+                    "completedAt, archivePendingAt, archivedAt, kind) VALUES " +
+                    "(1, 1, 'Spazieren', NULL, 0, 'OPEN', 0, 10, 10, NULL, NULL, NULL, 'REWARD')",
+            )
+            // one completion per old envy level, plus an enjoyed break
+            execSQL(
+                "INSERT INTO completions (id, taskId, listId, timestamp, kind, xp) VALUES " +
+                    "(1, 5, 1, 1, 'TASK', 10), (2, 6, 1, 2, 'TASK', 12), (3, 7, 1, 3, 'TASK', 16), " +
+                    "(4, 8, 1, 4, 'TASK', 24), (5, 9, 1, 5, 'TASK', 38), (6, 1, 1, 6, 'REWARD', 0)",
+            )
+        }
+        val room = AppDatabase.builder(app, name).build()
+        try {
+            runBlocking {
+                val dao = room.taskDao()
+                assertEquals(5 + 8 + 11 + 14 + 19, dao.totalXp())
+                assertEquals(TaskKind.REWARD, dao.task(1)?.kind) // breaks survive
+                assertEquals(6, dao.completions(1).size)
             }
         } finally {
             room.close()
