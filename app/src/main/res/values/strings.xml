@@ -96,7 +96,7 @@
     <string name="levels_enabled_desc">Closing tasks earns XP – jealous ones bring more. Every level brings a treat: a green task just for you.</string>
     <string name="manage_breaks">Manage treats</string>
     <string name="breaks_title">Treats</string>
-    <string name="breaks_intro">On every level-up a treat pops up somewhere in your list. Add whatever you like to treat yourself with – your own come up more often. Switch off suggestions that don\'t suit you.</string>
+    <string name="breaks_intro">On every level-up a treat pops up somewhere in your list. Add whatever you like to treat yourself with and switch off suggestions that don\'t suit you.</string>
     <string name="breaks_own">Your own</string>
     <string name="breaks_suggestions">Suggestions</string>
     <string name="breaks_add_hint">New treat…</string>

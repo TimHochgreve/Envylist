@@ -53,7 +53,7 @@ a new level, with confetti, and a **treat** pops up somewhere in your list: a gr
 like *Go get yourself an ice cream*, *Order something tasty tonight* or *You're done for today!*
 
 Treats are never jealous and never complain. Enjoying one even calms the others down a little.
-Add your own favourite treats – they come up more often than the 10 built-in suggestions.
+Add your own favourite treats and switch off any of the 10 built-in suggestions you don't like.
 
 ## Features
 
