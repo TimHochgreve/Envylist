@@ -136,15 +136,9 @@
     <!-- Treats: real rewards, never advice. Same order in every language (switched-off ones are stored by index) -->
     <string-array name="reward_catalog">
         <item>Go get yourself an ice cream 🍦</item>
-        <item>A slice of cake, just because 🍰</item>
-        <item>Order something tasty tonight 🍕</item>
         <item>One episode of your show – or two 📺</item>
         <item>Play a round of your game 🎮</item>
         <item>You\'re done for today! The rest can wait 🛋️</item>
-        <item>Buy that little thing you\'ve wanted for a while 🛍️</item>
-        <item>A nap. You\'ve earned it 😴</item>
-        <item>Hot chocolate with extra cream ☕</item>
-        <item>Drinks with friends 🍻</item>
     </string-array>
 
     <!-- Breaks speak gently -->

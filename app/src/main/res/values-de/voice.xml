@@ -136,15 +136,9 @@
     <!-- Belohnungen: echte Belohnungen, keine Ratschläge. Reihenfolge wie in values/voice.xml (abgewählte werden per Index gespeichert) -->
     <string-array name="reward_catalog">
         <item>Hol dir ein Eis 🍦</item>
-        <item>Ein Stück Kuchen, einfach so 🍰</item>
-        <item>Bestell dir heute was Leckeres 🍕</item>
         <item>Eine Folge deiner Serie – oder zwei 📺</item>
         <item>Eine Runde zocken 🎮</item>
         <item>Feierabend! Der Rest kann warten 🛋️</item>
-        <item>Kauf dir die Kleinigkeit, die du schon länger willst 🛍️</item>
-        <item>Ein Nickerchen. Hast du dir verdient 😴</item>
-        <item>Kakao mit extra Sahne ☕</item>
-        <item>Mit Freunden was trinken gehen 🍻</item>
     </string-array>
 
     <!-- Erholungen sprechen sanft -->
