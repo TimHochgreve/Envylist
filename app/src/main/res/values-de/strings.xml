@@ -95,7 +95,7 @@
     <string name="levels_enabled_desc">Abgeschlossene Aufgaben bringen XP – neidische mehr. Jedes Level bringt eine Belohnung: eine grüne Aufgabe nur für dich.</string>
     <string name="manage_breaks">Belohnungen verwalten</string>
     <string name="breaks_title">Belohnungen</string>
-    <string name="breaks_intro">Bei jedem Level-up taucht eine Belohnung irgendwo in deiner Liste auf. Trag ein, womit du dich am liebsten belohnst – deine eigenen kommen bevorzugt dran. Vorschläge, die nicht zu dir passen, kannst du abwählen.</string>
+    <string name="breaks_intro">Bei jedem Level-up taucht eine Belohnung irgendwo in deiner Liste auf. Trag ein, womit du dich am liebsten belohnst, und wähl Vorschläge ab, die nicht zu dir passen.</string>
     <string name="breaks_own">Eigene</string>
     <string name="breaks_suggestions">Vorschläge</string>
     <string name="breaks_add_hint">Neue Belohnung…</string>

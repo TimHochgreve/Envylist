@@ -276,18 +276,6 @@ class EnvyEngineTest {
     }
 
     @Test
-    fun ownTreatsComeUpOften() {
-        val catalog = (1..10).map { "Vorschlag $it" }
-        val picks = (1..400).map {
-            EnvyEngine.pickReward(catalog, recent = emptyList(), random = kotlin.random.Random(it), own = listOf("Sauna"))
-        }
-        val own = picks.count { it == "Sauna" } / 400.0
-        assertTrue("own share was $own", own > 0.45) // about half plus its normal chance, never lost among 10
-        // with only your own treat active, it is always that one
-        assertEquals("Sauna", EnvyEngine.pickReward(emptyList(), listOf("Sauna"), kotlin.random.Random(3), own = listOf("Sauna")))
-    }
-
-    @Test
     fun undoWindow() {
         assertTrue(EnvyEngine.isUndo(completedAt = 1_000, now = 1_000 + 60_000))
         assertFalse(EnvyEngine.isUndo(completedAt = 1_000, now = 1_000 + EnvyEngine.UNDO_WINDOW_MS + 1))

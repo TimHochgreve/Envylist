@@ -340,9 +340,7 @@ class TaskRepository(
         if (!settings.current().levels) return
         var last: LevelUp? = null
         for (level in (from + 1)..to) {
-            val reward = EnvyEngine.pickReward(
-                catalogBreaks(), dao.recentRewardTitles(RECENT_BREAKS), random, own = settings.customBreaks.first(),
-            )
+            val reward = EnvyEngine.pickReward(breakPool(), dao.recentRewardTitles(RECENT_BREAKS), random)
             if (reward != null) {
                 write {
                     val now = clock()
@@ -369,11 +367,11 @@ class TaskRepository(
         refreshWidgets()
     }
 
-    /** Suggested treats that are switched on (your own come on top, see [EnvyEngine.pickReward]). */
-    private suspend fun catalogBreaks(): List<String> {
+    /** Active treats: the suggestions that are switched on, plus your own – all with the same chance. */
+    private suspend fun breakPool(): List<String> {
         val catalog = context.resources.getStringArray(R.array.reward_catalog).toList()
         val off = settings.disabledBreaks.first()
-        return catalog.filterIndexed { i, _ -> i !in off }
+        return catalog.filterIndexed { i, _ -> i !in off } + settings.customBreaks.first()
     }
 
     suspend fun clearCelebration() {

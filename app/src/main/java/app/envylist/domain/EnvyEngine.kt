@@ -76,15 +76,9 @@ object EnvyEngine {
     /**
      * Picks the next treat: random, but not one that is open right now or was among the most recent
      * ones. With a small pool the rule loosens (at least no direct repeat); with a single treat it is
-     * always that one. Your [own] treats come first: every other time one of them is picked, so they
-     * don't get lost among the suggestions. Null when no treat is active at all.
+     * always that one. Null when no treat is active at all.
      */
-    fun pickReward(pool: List<String>, recent: List<String>, random: Random, own: List<String> = emptyList()): String? {
-        if (own.isNotEmpty() && random.nextBoolean()) pickFrom(own, recent, random)?.let { return it }
-        return pickFrom(pool + own, recent, random)
-    }
-
-    private fun pickFrom(pool: List<String>, recent: List<String>, random: Random): String? {
+    fun pickReward(pool: List<String>, recent: List<String>, random: Random): String? {
         val choices = pool.distinct()
         if (choices.isEmpty()) return null
         val fresh = choices - recent.toSet()
