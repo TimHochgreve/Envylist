@@ -141,21 +141,6 @@
         <item>Feierabend! Der Rest kann warten 🛋️</item>
     </string-array>
 
-    <!-- Erholungen sprechen sanft -->
-    <string-array name="reward_voice">
-        <item>Ich lauf nicht weg 🌳</item>
-        <item>Du hast dir mich verdient 🌿</item>
-        <item>Nimm dir Zeit für mich ☀️</item>
-        <item>Ich bin dein Bonus. Ganz ohne Stress. 😌</item>
-        <item>Die anderen können kurz warten. 🌱</item>
-        <item>Gönn dir. Wirklich. 💚</item>
-        <item>Ich bin die schönste Aufgabe auf der Liste 🌼</item>
-        <item>Kein Druck – nur, wenn\'s passt 🍃</item>
-        <item>Du hast hart gearbeitet. Jetzt ich! 🌿</item>
-        <item>Ich bin der Spaß-Teil der Liste 🎈</item>
-        <item>Heute ganz ohne schlechtes Gewissen 😌</item>
-        <item>Ich warte geduldig – anders als die anderen 😇</item>
-    </string-array>
 
     <!-- Nach einer Erholung: die anderen Aufgaben beruhigen sich -->
     <string-array name="envy_calm">

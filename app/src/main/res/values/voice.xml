@@ -141,21 +141,6 @@
         <item>You\'re done for today! The rest can wait 🛋️</item>
     </string-array>
 
-    <!-- Breaks speak gently -->
-    <string-array name="reward_voice">
-        <item>I\'m not going anywhere 🌳</item>
-        <item>You earned me 🌿</item>
-        <item>Take your time with me ☀️</item>
-        <item>I\'m your bonus. No pressure at all. 😌</item>
-        <item>The others can wait a moment. 🌱</item>
-        <item>Treat yourself. Really. 💚</item>
-        <item>I\'m the nicest task on the list 🌼</item>
-        <item>No pressure – only when it suits you 🍃</item>
-        <item>You worked hard. Now it\'s my turn! 🌿</item>
-        <item>I\'m the fun part of the list 🎈</item>
-        <item>No guilty conscience today 😌</item>
-        <item>I\'m waiting patiently – unlike the others 😇</item>
-    </string-array>
 
     <!-- After a break: the other tasks calm down -->
     <string-array name="envy_calm">

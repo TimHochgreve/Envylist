@@ -9,7 +9,7 @@ import kotlin.random.Random
 object EnvyVoice {
 
     fun line(context: Context, item: TaskItem): String? {
-        if (item.isReward) return pick(context, R.array.reward_voice, item.id)
+        if (item.isReward) return null // treats speak for themselves
         val res = when (item.level) {
             EnvyLevel.CALM -> return null
             EnvyLevel.MILD -> R.array.envy_mild
