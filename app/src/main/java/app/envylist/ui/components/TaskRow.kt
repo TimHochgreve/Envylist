@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
@@ -73,11 +76,8 @@ fun TaskRow(
     dragHandle: Modifier,
     modifier: Modifier = Modifier,
     kicked: Boolean = false,
-    /** Today's daily quest: glowing frame, label and (in the app) the reroll dice. */
+    /** Today's daily quest: glowing frame in the XP colours and a "2× XP" tag. */
     quest: Boolean = false,
-    /** Days until a reroll is available (0 = now); null hides the dice. */
-    rerollDaysLeft: Int? = null,
-    onReroll: () -> Unit = {},
 ) {
     val done = task.status == TaskStatus.DONE
     // A long-jealous task shoving itself to the top: puff up and wiggle.
@@ -124,10 +124,8 @@ fun TaskRow(
     )
 
     val questPulse = if (quest) questPulse() else 0f
-    Surface(
-        color = background,
-        shape = RoundedCornerShape(16.dp),
-        border = if (quest) BorderStroke(2.5.dp, QuestGold.copy(alpha = questPulse)) else null,
+    // The daily quest's "2× XP" badge sits on the frame's top edge, like a tag in a game.
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer {
@@ -135,6 +133,12 @@ fun TaskRow(
                 scaleY = scale * kickScale.value
                 rotationZ = kickTilt.value
             },
+    ) {
+    Surface(
+        color = background,
+        shape = RoundedCornerShape(16.dp),
+        border = if (quest) BorderStroke(2.5.dp, questBrush(questPulse)) else null,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 2.dp)) {
             Box(
@@ -168,14 +172,6 @@ fun TaskRow(
                         color = if (done && !task.isReward) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     )
                 }
-                if (quest) {
-                    Text(
-                        text = stringResource(R.string.quest_label),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = QuestGoldText,
-                        modifier = Modifier.padding(start = 28.dp, top = 2.dp),
-                    )
-                }
                 if (speech != null) {
                     Text(
                         text = "„$speech“",
@@ -183,16 +179,6 @@ fun TaskRow(
                         style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 28.dp, top = 2.dp),
-                    )
-                }
-            }
-            if (quest && rerollDaysLeft != null) {
-                val rerollDescription = stringResource(R.string.cd_reroll)
-                IconButton(onClick = onReroll, modifier = Modifier.semantics { contentDescription = rerollDescription }) {
-                    Text(
-                        "🎲",
-                        fontSize = 20.sp,
-                        modifier = Modifier.graphicsLayer { alpha = if (rerollDaysLeft == 0) 1f else 0.35f },
                     )
                 }
             }
@@ -222,11 +208,34 @@ fun TaskRow(
             )
         }
     }
+    if (quest) QuestBadge(Modifier.align(Alignment.TopEnd).offset(x = (-20).dp, y = (-9).dp))
+    }
 }
 
-/** Gold of the daily quest frame, and a darker one that stays readable as text. */
-val QuestGold = Color(0xFFFFB300)
-val QuestGoldText = Color(0xFFB07800)
+/** The small "2× XP" tag of the daily quest, in the colours of the XP bar. */
+@Composable
+private fun QuestBadge(modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.quest_label)
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(xpBrush { Brush.horizontalGradient(XpGradient) })
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .semantics { contentDescription = description },
+    ) {
+        Text(
+            stringResource(R.string.quest_badge),
+            color = Color.White,
+            fontWeight = FontWeight.Black,
+            fontSize = 11.sp,
+        )
+    }
+}
+
+/** Frame of the daily quest: the XP gradient, breathing with [alpha] (a plain colour on the emulator). */
+private fun questBrush(alpha: Float): Brush = xpBrush {
+    Brush.linearGradient(XpGradient.map { it.copy(alpha = alpha) })
+}.let { if (onEmulator) SolidColor(XpGradient[1].copy(alpha = alpha)) else it }
 
 /** The quest frame breathes slowly between soft and bright. */
 @Composable

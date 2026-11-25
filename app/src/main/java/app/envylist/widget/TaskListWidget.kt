@@ -60,6 +60,7 @@ import app.envylist.data.TaskRepository.Placing
 import app.envylist.domain.EnvyLevel
 import app.envylist.domain.EnvyVoice
 import app.envylist.domain.Progress
+import app.envylist.ui.components.onEmulator
 import app.envylist.domain.TaskItem
 import app.envylist.domain.TaskPalette
 import app.envylist.domain.TaskStatus
@@ -396,11 +397,15 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
     // Today's daily quest gets a gold frame (the widget can't animate it; the app makes it glow).
     val quest = board.questTaskId == task.id
     val frame = if (quest) {
-        GlanceModifier.fillMaxWidth().cornerRadius(17.dp).background(color(QUEST_GOLD)).padding(3.dp)
+        // The colours of the XP bar; the emulator's software renderer can't take gradients, so it gets plain pink.
+        val paint = if (onEmulator) GlanceModifier.background(color(XP_PINK)) else GlanceModifier.background(ImageProvider(R.drawable.quest_frame))
+        GlanceModifier.fillMaxWidth().cornerRadius(17.dp).then(paint).padding(3.dp)
     } else {
         GlanceModifier.fillMaxWidth()
     }
-    Column(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp)) {
+    Box(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp)) {
+      // room above the frame for the "2× XP" tag, which then sits on its top edge
+      Column(if (quest) GlanceModifier.fillMaxWidth().padding(top = 7.dp) else GlanceModifier.fillMaxWidth()) {
       Column(frame) {
         Row(
             modifier = GlanceModifier.fillMaxWidth().cornerRadius(14.dp).background(rowColor)
@@ -442,14 +447,6 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
                         ),
                     )
                 }
-                if (quest) {
-                    Text(
-                        text = context.getString(R.string.quest_label),
-                        maxLines = 1,
-                        style = TextStyle(color = color(QUEST_GOLD_TEXT), fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                        modifier = GlanceModifier.padding(start = 24.dp, top = 1.dp),
-                    )
-                }
                 val line = EnvyVoice.line(context, task)
                 if (line != null) {
                     Text(
@@ -485,6 +482,18 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
                 )
             }
         }
+      }
+      }
+      if (quest) {
+          Box(GlanceModifier.fillMaxWidth().padding(end = 18.dp), contentAlignment = Alignment.TopEnd) {
+              val tag = if (onEmulator) GlanceModifier.background(color(XP_PINK)) else GlanceModifier.background(ImageProvider(R.drawable.quest_frame))
+              Box(GlanceModifier.cornerRadius(9.dp).then(tag).padding(horizontal = 8.dp, vertical = 1.dp)) {
+                  Text(
+                      text = context.getString(R.string.quest_badge),
+                      style = TextStyle(color = color(0xFFFFFFFF.toInt()), fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                  )
+              }
+          }
       }
     }
 }
@@ -545,5 +554,3 @@ internal const val MOVE_ACCENT = 0xFF8E6CEF.toInt()
 internal const val XP_VIOLET = 0xFF7C4DFF.toInt()
 internal const val XP_PINK = 0xFFD45DD8.toInt()
 internal const val XP_GOLD = 0xFFFFC857.toInt()
-internal const val QUEST_GOLD = 0xFFFFB300.toInt()
-internal const val QUEST_GOLD_TEXT = 0xFFB07800.toInt()

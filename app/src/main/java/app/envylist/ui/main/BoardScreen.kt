@@ -85,6 +85,7 @@ import app.envylist.ui.components.DialogCard
 import app.envylist.ui.components.CelebrationContent
 import app.envylist.ui.components.EnvyInfoContent
 import app.envylist.ui.components.LevelBar
+import app.envylist.ui.components.XpGradient
 import app.envylist.ui.components.SymbolHelpContent
 import app.envylist.ui.components.ObjectionContent
 import app.envylist.ui.components.TaskEditorContent
@@ -138,6 +139,28 @@ fun BoardScreen(viewModel: MainViewModel, onOpenArchive: () -> Unit, onOpenSetti
                                     painterResource(if (b.anyPending) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_empty),
                                     contentDescription = stringResource(R.string.close_all_done),
                                     tint = if (b.anyPending) DoneGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        // Reroll today's daily quest (app only): bright when available, faded while it recharges.
+                        if (b?.questTaskId != null) {
+                            val rerollDaysLeft by viewModel.rerollDaysLeft.collectAsStateWithLifecycle()
+                            IconButton(onClick = {
+                                viewModel.rerollQuest { result ->
+                                    val text = when (result) {
+                                        RerollResult.Done -> context.getString(R.string.reroll_done)
+                                        is RerollResult.NotYet -> context.resources.getQuantityString(
+                                            R.plurals.reroll_not_yet, result.daysLeft, result.daysLeft,
+                                        )
+                                        RerollResult.NothingElse -> context.getString(R.string.reroll_nothing_else)
+                                    }
+                                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+                                }
+                            }) {
+                                Icon(
+                                    painterResource(R.drawable.ic_reroll),
+                                    contentDescription = stringResource(R.string.cd_reroll),
+                                    tint = if (rerollDaysLeft == 0) XpGradient[0] else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
                                 )
                             }
                         }
@@ -262,7 +285,6 @@ private fun TaskList(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val tasks = board?.tasks.orEmpty()
-    val rerollDaysLeft by viewModel.rerollDaysLeft.collectAsStateWithLifecycle()
 
     // Local copy only while dragging, so the list follows the finger before the database catches up.
     // Otherwise always show the real data (no "all done" flash while loading).
@@ -329,19 +351,6 @@ private fun TaskList(
                     speech = if (kickedId == task.id) EnvyVoice.kick(context, task) else speechOf(context, task),
                     kicked = kickedId == task.id,
                     quest = board?.questTaskId == task.id,
-                    rerollDaysLeft = rerollDaysLeft,
-                    onReroll = {
-                        viewModel.rerollQuest { result ->
-                            val text = when (result) {
-                                RerollResult.Done -> context.getString(R.string.reroll_done)
-                                is RerollResult.NotYet -> context.resources.getQuantityString(
-                                    R.plurals.reroll_not_yet, result.daysLeft, result.daysLeft,
-                                )
-                                RerollResult.NothingElse -> context.getString(R.string.reroll_nothing_else)
-                            }
-                            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-                        }
-                    },
                     onTap = {
                         haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                         viewModel.cycle(task.id)

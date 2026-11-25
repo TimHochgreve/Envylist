@@ -120,9 +120,10 @@
     <string name="cd_reroll">Reroll the daily quest</string>
     <string name="reroll_done">🎲 New daily quest!</string>
     <string name="reroll_nothing_else">No other task is free for the quest right now</string>
-    <string name="help_quest">Daily quest: one random task a day brings double XP. In the app you can reroll it with 🎲 (one reroll, a new one every 3 days)</string>
+    <string name="help_quest">Daily quest: one random task a day brings double XP. In the app you can reroll it with the round arrow at the top (one reroll, a new one every 3 days)</string>
     <plurals name="reroll_not_yet">
         <item quantity="one">Your next reroll comes in %d day</item>
         <item quantity="other">Your next reroll comes in %d days</item>
     </plurals>
+    <string name="quest_badge" translatable="false">2× XP</string>
 </resources>

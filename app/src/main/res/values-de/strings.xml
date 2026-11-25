@@ -119,7 +119,7 @@
     <string name="cd_reroll">Daily Quest neu würfeln</string>
     <string name="reroll_done">🎲 Neue Daily Quest!</string>
     <string name="reroll_nothing_else">Gerade ist keine andere Aufgabe für die Quest frei</string>
-    <string name="help_quest">Daily Quest: Jeden Tag bringt eine zufällige Aufgabe doppelte XP. In der App kannst du sie mit 🎲 neu würfeln (ein Wurf, alle 3 Tage ein neuer)</string>
+    <string name="help_quest">Daily Quest: Jeden Tag bringt eine zufällige Aufgabe doppelte XP. In der App kannst du sie oben mit dem runden Pfeil neu auslosen (ein Wurf, alle 3 Tage ein neuer)</string>
     <plurals name="reroll_not_yet">
         <item quantity="one">Nächster Reroll in %d Tag</item>
         <item quantity="other">Nächster Reroll in %d Tagen</item>

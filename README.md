@@ -59,7 +59,7 @@ Add your own favourite treats and switch off any of the 4 built-in suggestions y
 
 Every morning each list picks one of its open tasks at random as the **daily quest**: it gets a golden frame
 and brings double XP. A task that was the quest won't be picked again for three days (unless the list is
-nearly empty). In the app you can reroll the quest with 🎲 – you start with one reroll and get a new one
+nearly empty). In the app you can reroll the quest with the round arrow at the top – you start with one reroll and get a new one
 three days after using it.
 
 ## Features
@@ -107,7 +107,7 @@ Requires Android 8.0 or newer.
 | ⋮ | task menu: move, edit, delete |
 | 👀 😒 😤 🤬 | envy levels – tap for details |
 | 🌿 | treat – tap when you enjoyed it |
-| ⭐ | daily quest – double XP today; 🎲 in the app rerolls it |
+| 2× XP | daily quest – double XP today; the round arrow at the top of the app rerolls it |
 | ③ ▰▰▱ | your level – the bar fills as you close tasks |
 
 ---
