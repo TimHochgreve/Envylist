@@ -7,6 +7,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.envylist.AppContainer
 import app.envylist.data.Board
 import app.envylist.data.Celebration
+import app.envylist.data.RerollResult
+import app.envylist.domain.EnvyEngine
 import app.envylist.data.CycleResult
 import app.envylist.data.SettingsRepository
 import app.envylist.data.TaskEntity
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -56,6 +59,18 @@ class MainViewModel(
 
     fun clearCelebration() = launch { repo.clearCelebration() }
 
+    // --- daily quest ---
+
+    /** Days until the next reroll; 0 = one is available. */
+    val rerollDaysLeft: StateFlow<Int> = settingsRepo.rerollUsedDay
+        .map { EnvyEngine.rerollDaysLeft(it, repo.today()) }
+        .stateIn(viewModelScope, started, 0)
+
+    fun rerollQuest(onResult: (RerollResult) -> Unit) = launch {
+        val id = _selected.value ?: return@launch
+        onResult(repo.rerollQuest(id))
+    }
+
     // --- breaks ---
 
     val customBreaks: StateFlow<List<String>> = settingsRepo.customBreaks.stateIn(viewModelScope, started, emptyList())
@@ -69,6 +84,7 @@ class MainViewModel(
         viewModelScope.launch {
             val id = repo.ensureDefaultList()
             if (_selected.value == null) _selected.value = id
+            repo.ensureQuests()
         }
         // keep the selection valid when lists are deleted elsewhere
         viewModelScope.launch {

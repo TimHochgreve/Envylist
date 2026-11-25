@@ -48,6 +48,15 @@ data class TaskEntity(
     @ColumnInfo(defaultValue = "TASK") val kind: TaskKind = TaskKind.TASK,
 )
 
+/** A daily quest: on [day] (epoch day, local time) task [taskId] was the quest of list [listId]. Rerolls add a row. */
+@Entity(tableName = "quests", indices = [Index(value = ["listId", "day"])])
+data class QuestEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val listId: Long,
+    val day: Long,
+    val taskId: Long,
+)
+
 /**
  * One closed task (or enjoyed break). Kept after archiving and after deleting tasks or lists,
  * so envy, history and the player's XP survive.

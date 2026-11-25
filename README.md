@@ -55,6 +55,13 @@ like *Go get yourself an ice cream*, *Order something tasty tonight* or *You're 
 Treats are never jealous and never complain. Enjoying one even calms the others down a little.
 Add your own favourite treats and switch off any of the 4 built-in suggestions you don't like.
 
+### Daily quest
+
+Every morning each list picks one of its open tasks at random as the **daily quest**: it gets a golden frame
+and brings double XP. A task that was the quest won't be picked again for three days (unless the list is
+nearly empty). In the app you can reroll the quest with 🎲 – you start with one reroll and get a new one
+three days after using it.
+
 ## Features
 
 - **Widget first:** everything works right on the home screen – tick off, add, reorder, close.
@@ -100,6 +107,7 @@ Requires Android 8.0 or newer.
 | ⋮ | task menu: move, edit, delete |
 | 👀 😒 😤 🤬 | envy levels – tap for details |
 | 🌿 | treat – tap when you enjoyed it |
+| ⭐ | daily quest – double XP today; 🎲 in the app rerolls it |
 | ③ ▰▰▱ | your level – the bar fills as you close tasks |
 
 ---

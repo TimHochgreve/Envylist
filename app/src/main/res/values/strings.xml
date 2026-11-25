@@ -116,4 +116,13 @@
     <string name="xp_gain_good">+lots of XP</string>
     <string name="xp_gain_great">+loads of XP</string>
     <string name="xp_gain_huge">+tons of XP!</string>
+    <string name="quest_label">⭐ Daily quest · double XP</string>
+    <string name="cd_reroll">Reroll the daily quest</string>
+    <string name="reroll_done">🎲 New daily quest!</string>
+    <string name="reroll_nothing_else">No other task is free for the quest right now</string>
+    <string name="help_quest">Daily quest: one random task a day brings double XP. In the app you can reroll it with 🎲 (one reroll, a new one every 3 days)</string>
+    <plurals name="reroll_not_yet">
+        <item quantity="one">Your next reroll comes in %d day</item>
+        <item quantity="other">Your next reroll comes in %d days</item>
+    </plurals>
 </resources>

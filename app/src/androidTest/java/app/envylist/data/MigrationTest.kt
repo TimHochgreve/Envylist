@@ -119,4 +119,30 @@ class MigrationTest {
             room.close()
         }
     }
+
+    @Test
+    fun version3GetsQuestsAndKeepsEverything() {
+        createVersion(3) {
+            execSQL("INSERT INTO lists (id, name, color, position, createdAt) VALUES (1, 'Haushalt', 0, 0, 0)")
+            execSQL(
+                "INSERT INTO tasks (id, listId, title, note, color, status, position, createdAt, envyBaseline, " +
+                    "completedAt, archivePendingAt, archivedAt, kind) VALUES " +
+                    "(1, 1, 'Bad', NULL, 0, 'OPEN', 0, 10, 10, NULL, NULL, NULL, 'TASK')",
+            )
+            execSQL("INSERT INTO completions (id, taskId, listId, timestamp, kind, xp) VALUES (1, 5, 1, 1, 'TASK', 11)")
+        }
+        val room = AppDatabase.builder(app, name).build()
+        try {
+            runBlocking {
+                val dao = room.taskDao()
+                assertEquals(listOf("Bad"), dao.active(1).map { it.title })
+                assertEquals(11, dao.totalXp())
+                // the new quest table works
+                dao.insertQuest(QuestEntity(listId = 1, day = 20_000, taskId = 1))
+                assertEquals(1L, dao.questOn(1, 20_000))
+            }
+        } finally {
+            room.close()
+        }
+    }
 }

@@ -12,6 +12,7 @@ import app.envylist.domain.EnvyEngine
 import app.envylist.domain.EnvyLevel
 import app.envylist.domain.EnvySettings
 import app.envylist.domain.Progress
+import app.envylist.domain.QuestRecord
 import app.envylist.domain.TaskKind
 import app.envylist.domain.TaskItem
 import app.envylist.domain.TaskPalette
@@ -34,6 +35,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Instant
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
@@ -44,6 +47,8 @@ data class Board(
     val settings: EnvySettings,
     /** The player's level; null when levels are switched off. */
     val progress: Progress? = null,
+    /** Today's daily quest of this list (double XP), if there is one. */
+    val questTaskId: Long? = null,
 ) {
     /** Real tasks only: breaks don't count in "3/8" and are not closed with "close all". */
     val taskCount: Int get() = tasks.count { !it.isReward }
@@ -54,6 +59,12 @@ data class Board(
 
 /** A level-up, with the break it brought (null if no break is active). */
 data class LevelUp(val level: Int, val reward: String?, val listId: Long)
+
+sealed interface RerollResult {
+    data object Done : RerollResult
+    data class NotYet(val daysLeft: Int) : RerollResult
+    data object NothingElse : RerollResult
+}
 
 sealed interface CycleResult {
     data object Changed : CycleResult
@@ -86,13 +97,19 @@ class TaskRepository(
     val lists: Flow<List<TaskListEntity>> = dao.observeLists()
 
     fun observeBoard(listId: Long): Flow<Board> = combine(
-        dao.observeList(listId),
-        dao.observeActive(listId),
-        dao.observeCompletions(listId),
-        settings.envy,
-        dao.observeTotalXp(),
-    ) { list, tasks, completions, s, xp ->
-        Board(list, buildItems(tasks, completions, s), s, if (s.levels) EnvyEngine.progress(xp) else null)
+        combine(
+            dao.observeList(listId),
+            dao.observeActive(listId),
+            dao.observeCompletions(listId),
+            settings.envy,
+            dao.observeTotalXp(),
+        ) { list, tasks, completions, s, xp ->
+            Board(list, buildItems(tasks, completions, s), s, if (s.levels) EnvyEngine.progress(xp) else null)
+        },
+        dao.observeLatestQuest(listId),
+    ) { board, quest ->
+        val todays = quest?.takeIf { it.day == today() && board.settings.levels }?.taskId
+        board.copy(questTaskId = todays?.takeIf { id -> board.tasks.any { it.id == id } })
     }
 
     val totalXp: Flow<Int> = dao.observeTotalXp()
@@ -137,7 +154,10 @@ class TaskRepository(
      * Its completions stay: they hold the XP you earned, so your level doesn't drop.
      */
     suspend fun deleteList(listId: Long): Long {
-        write { dao.deleteList(listId) }
+        write {
+            dao.deleteQuestsOfList(listId)
+            dao.deleteList(listId)
+        }
         return ensureDefaultList()
     }
 
@@ -146,7 +166,11 @@ class TaskRepository(
     suspend fun addTask(listId: Long, title: String): Long? {
         val clean = title.trim()
         if (clean.isEmpty()) return null
-        return write {
+        return writeTask(listId, clean).also { ensureQuest(listId) } // an empty list gets its quest as soon as there is a task
+    }
+
+    private suspend fun writeTask(listId: Long, clean: String): Long =
+        write {
             val now = clock()
             val active = dao.active(listId)
             dao.insertTask(
@@ -160,7 +184,6 @@ class TaskRepository(
                 ),
             )
         }
-    }
 
     suspend fun task(taskId: Long): TaskEntity? = dao.task(taskId)
 
@@ -296,9 +319,12 @@ class TaskRepository(
                     val counted = t.completedAt != null && dao.completionsSince(t.id, t.completedAt) > 0
                     if (counted) continue
                     // The more jealous a task was when you finished it, the more XP it brings. Breaks bring none.
-                    val xp = EnvyEngine.xpForClosing(
+                    // The daily quest of the day you finished it brings double.
+                    val base = EnvyEngine.xpForClosing(
                         t.id, t.kind, t.envyBaseline, t.completedAt, history[t.listId].orEmpty(), s,
                     )
+                    val quest = dao.questOn(t.listId, dayOf(t.completedAt ?: now)) == t.id
+                    val xp = if (quest) base * EnvyEngine.QUEST_XP_FACTOR else base
                     dao.insertCompletion(
                         CompletionEntity(taskId = t.id, listId = t.listId, timestamp = now, kind = t.kind, xp = xp),
                     )
@@ -324,6 +350,49 @@ class TaskRepository(
         val levelTo: Int = 0,
         val rewardListId: Long? = null,
     )
+
+    // --- daily quest ---
+
+    /** Local calendar day of a moment, as epoch day. */
+    private fun dayOf(millis: Long): Long =
+        Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+
+    fun today(): Long = dayOf(clock())
+
+    /** Makes sure every list has drawn its quest for today (called at midnight, on start and from the widget). */
+    suspend fun ensureQuests() {
+        for (list in dao.lists()) ensureQuest(list.id)
+    }
+
+    /** One quest per list and day: drawn once; if the list is empty, as soon as it has a task. */
+    suspend fun ensureQuest(listId: Long) {
+        if (!settings.current().levels) return
+        val today = today()
+        if (dao.questOn(listId, today) != null) return // already drawn today (even if that task is gone now)
+        drawQuest(listId, today, current = null, onlyIfNone = true)
+    }
+
+    /** In the app: draw today's quest again by the same rules. One reroll, a new one 3 days after using it. */
+    suspend fun rerollQuest(listId: Long): RerollResult {
+        val today = today()
+        val left = EnvyEngine.rerollDaysLeft(settings.rerollUsedDay.first(), today)
+        if (left > 0) return RerollResult.NotYet(left)
+        val current = dao.questOn(listId, today)
+        drawQuest(listId, today, current, onlyIfNone = false) ?: return RerollResult.NothingElse
+        settings.setRerollUsed(today)
+        return RerollResult.Done
+    }
+
+    private suspend fun drawQuest(listId: Long, today: Long, current: Long?, onlyIfNone: Boolean): Long? = write {
+        if (onlyIfNone && dao.questOn(listId, today) != null) return@write null
+        val candidates = dao.active(listId)
+            .filter { it.kind == TaskKind.TASK && it.status != TaskStatus.DONE && it.archivePendingAt == null }
+            .map { it.id }
+        val history = dao.questsSince(listId, today - EnvyEngine.QUEST_LOCK_DAYS).map { QuestRecord(it.day, it.taskId) }
+        val pick = EnvyEngine.pickQuest(candidates, history, today, current, random) ?: return@write null
+        dao.insertQuest(QuestEntity(listId = listId, day = today, taskId = pick))
+        pick
+    }
 
     // --- levels & breaks ---
 

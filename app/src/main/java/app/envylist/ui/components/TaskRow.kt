@@ -5,6 +5,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -68,6 +73,11 @@ fun TaskRow(
     dragHandle: Modifier,
     modifier: Modifier = Modifier,
     kicked: Boolean = false,
+    /** Today's daily quest: glowing frame, label and (in the app) the reroll dice. */
+    quest: Boolean = false,
+    /** Days until a reroll is available (0 = now); null hides the dice. */
+    rerollDaysLeft: Int? = null,
+    onReroll: () -> Unit = {},
 ) {
     val done = task.status == TaskStatus.DONE
     // A long-jealous task shoving itself to the top: puff up and wiggle.
@@ -113,9 +123,11 @@ fun TaskRow(
         label = "rowScale",
     )
 
+    val questPulse = if (quest) questPulse() else 0f
     Surface(
         color = background,
         shape = RoundedCornerShape(16.dp),
+        border = if (quest) BorderStroke(2.5.dp, QuestGold.copy(alpha = questPulse)) else null,
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer {
@@ -156,6 +168,14 @@ fun TaskRow(
                         color = if (done && !task.isReward) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     )
                 }
+                if (quest) {
+                    Text(
+                        text = stringResource(R.string.quest_label),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = QuestGoldText,
+                        modifier = Modifier.padding(start = 28.dp, top = 2.dp),
+                    )
+                }
                 if (speech != null) {
                     Text(
                         text = "„$speech“",
@@ -163,6 +183,16 @@ fun TaskRow(
                         style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 28.dp, top = 2.dp),
+                    )
+                }
+            }
+            if (quest && rerollDaysLeft != null) {
+                val rerollDescription = stringResource(R.string.cd_reroll)
+                IconButton(onClick = onReroll, modifier = Modifier.semantics { contentDescription = rerollDescription }) {
+                    Text(
+                        "🎲",
+                        fontSize = 20.sp,
+                        modifier = Modifier.graphicsLayer { alpha = if (rerollDaysLeft == 0) 1f else 0.35f },
                     )
                 }
             }
@@ -192,6 +222,22 @@ fun TaskRow(
             )
         }
     }
+}
+
+/** Gold of the daily quest frame, and a darker one that stays readable as text. */
+val QuestGold = Color(0xFFFFB300)
+val QuestGoldText = Color(0xFFB07800)
+
+/** The quest frame breathes slowly between soft and bright. */
+@Composable
+private fun questPulse(): Float {
+    val pulse by rememberInfiniteTransition(label = "quest").animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1_300), RepeatMode.Reverse),
+        label = "questPulse",
+    )
+    return pulse
 }
 
 /** Breaks show a leaf instead of the status circle. */

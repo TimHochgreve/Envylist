@@ -86,6 +86,7 @@ class TaskListWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repo = context.container.repository
         val fallbackListId = repo.ensureDefaultList()
+        repo.ensureQuests() // a new day may have started since the last draw
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
 
         provideContent {
@@ -392,7 +393,15 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
         else -> actionRunCallback<CycleStatusAction>(actionParametersOf(WidgetKeys.TaskId to task.id))
     }
 
+    // Today's daily quest gets a gold frame (the widget can't animate it; the app makes it glow).
+    val quest = board.questTaskId == task.id
+    val frame = if (quest) {
+        GlanceModifier.fillMaxWidth().cornerRadius(17.dp).background(color(QUEST_GOLD)).padding(3.dp)
+    } else {
+        GlanceModifier.fillMaxWidth()
+    }
     Column(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp)) {
+      Column(frame) {
         Row(
             modifier = GlanceModifier.fillMaxWidth().cornerRadius(14.dp).background(rowColor)
                 .padding(end = 4.dp),
@@ -433,6 +442,14 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
                         ),
                     )
                 }
+                if (quest) {
+                    Text(
+                        text = context.getString(R.string.quest_label),
+                        maxLines = 1,
+                        style = TextStyle(color = color(QUEST_GOLD_TEXT), fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                        modifier = GlanceModifier.padding(start = 24.dp, top = 1.dp),
+                    )
+                }
                 val line = EnvyVoice.line(context, task)
                 if (line != null) {
                     Text(
@@ -468,6 +485,7 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
                 )
             }
         }
+      }
     }
 }
 
@@ -527,3 +545,5 @@ internal const val MOVE_ACCENT = 0xFF8E6CEF.toInt()
 internal const val XP_VIOLET = 0xFF7C4DFF.toInt()
 internal const val XP_PINK = 0xFFD45DD8.toInt()
 internal const val XP_GOLD = 0xFFFFC857.toInt()
+internal const val QUEST_GOLD = 0xFFFFB300.toInt()
+internal const val QUEST_GOLD_TEXT = 0xFFB07800.toInt()

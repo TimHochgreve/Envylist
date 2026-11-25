@@ -275,6 +275,47 @@ class EnvyEngineTest {
         assertNull(EnvyEngine.pickReward(emptyList(), recent = emptyList(), random = kotlin.random.Random(1)))
     }
 
+    // --- daily quest ---
+
+    private fun picks(candidates: List<Long>, history: List<QuestRecord>, current: Long? = null): Set<Long?> =
+        (1..300).map { EnvyEngine.pickQuest(candidates, history, today = 100, current = current, random = kotlin.random.Random(it)) }.toSet()
+
+    @Test
+    fun questIsRandomButLocksRecentQuestsForThreeDays() {
+        val open = listOf(1L, 2L, 3L, 4L, 5L, 6L)
+        val history = listOf(QuestRecord(97, 1), QuestRecord(98, 2), QuestRecord(99, 3), QuestRecord(96, 4))
+        // 1, 2, 3 were the quest within the last 3 days; 4 was four days ago and is free again
+        assertEquals(setOf<Long?>(4L, 5L, 6L), picks(open, history))
+    }
+
+    @Test
+    fun withFewerThanFourOpenTasksOnlyYesterdayIsAvoided() {
+        val history = listOf(QuestRecord(98, 1), QuestRecord(99, 2))
+        assertEquals(setOf<Long?>(1L, 3L), picks(listOf(1L, 2L, 3L), history))
+        // the only open task may be the quest again
+        assertEquals(setOf<Long?>(2L), picks(listOf(2L), history))
+        assertEquals(setOf<Long?>(null), picks(emptyList(), history))
+    }
+
+    @Test
+    fun rerollNeverPicksTheSameQuestAgain() {
+        val open = listOf(1L, 2L, 3L, 4L, 5L)
+        // today's first pick was 5; a reroll excludes it (and the lock still applies)
+        val today = listOf(QuestRecord(100, 5), QuestRecord(99, 1))
+        assertEquals(setOf<Long?>(2L, 3L, 4L), picks(open, today, current = 5))
+        // nothing else open: no new quest
+        assertEquals(setOf<Long?>(null), picks(listOf(5L), today, current = 5))
+    }
+
+    @Test
+    fun oneRerollEveryThreeDays() {
+        assertEquals(0, EnvyEngine.rerollDaysLeft(usedDay = null, today = 50)) // everyone starts with one
+        assertEquals(3, EnvyEngine.rerollDaysLeft(usedDay = 50, today = 50))
+        assertEquals(1, EnvyEngine.rerollDaysLeft(usedDay = 50, today = 52))
+        assertEquals(0, EnvyEngine.rerollDaysLeft(usedDay = 50, today = 53))
+        assertEquals(0, EnvyEngine.rerollDaysLeft(usedDay = 50, today = 90)) // never more than one
+    }
+
     @Test
     fun undoWindow() {
         assertTrue(EnvyEngine.isUndo(completedAt = 1_000, now = 1_000 + 60_000))

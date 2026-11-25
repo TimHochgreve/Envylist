@@ -93,6 +93,24 @@ interface TaskDao {
     @Query("DELETE FROM completions WHERE taskId = :taskId AND timestamp >= :since")
     suspend fun deleteCompletionsSince(taskId: Long, since: Long)
 
+    // --- daily quests ---
+
+    @Insert
+    suspend fun insertQuest(quest: QuestEntity)
+
+    @Query("SELECT * FROM quests WHERE listId = :listId AND day >= :since ORDER BY id")
+    suspend fun questsSince(listId: Long, since: Long): List<QuestEntity>
+
+    /** The quest of a list on a day: the newest row, so a reroll replaces the earlier pick. */
+    @Query("SELECT taskId FROM quests WHERE listId = :listId AND day = :day ORDER BY id DESC LIMIT 1")
+    suspend fun questOn(listId: Long, day: Long): Long?
+
+    @Query("SELECT * FROM quests WHERE listId = :listId ORDER BY id DESC LIMIT 1")
+    fun observeLatestQuest(listId: Long): Flow<QuestEntity?>
+
+    @Query("DELETE FROM quests WHERE listId = :listId")
+    suspend fun deleteQuestsOfList(listId: Long)
+
     // --- levels & breaks ---
 
     @Query("SELECT COALESCE(SUM(xp), 0) FROM completions")

@@ -53,6 +53,9 @@ data class TaskItem(
 /** A closed task (makes the others jealous) or an enjoyed break (calms them). */
 data class Completion(val taskId: Long, val timestamp: Long, val kind: TaskKind = TaskKind.TASK)
 
+/** On [day] (epoch day, local time) task [taskId] was a list's daily quest. */
+data class QuestRecord(val day: Long, val taskId: Long)
+
 /** The player's level, derived from all XP ever earned. */
 data class Progress(val totalXp: Int) {
     val level: Int

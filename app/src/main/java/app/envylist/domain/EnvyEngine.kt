@@ -71,6 +71,46 @@ object EnvyEngine {
         })
     }
 
+    // --- daily quest ---
+
+    /** A task that was the daily quest is not picked again for this many days. */
+    const val QUEST_LOCK_DAYS = 3
+
+    /** With fewer open tasks than this the lock is lifted (there would hardly be anything left to pick). */
+    const val QUEST_LOCK_MIN_OPEN = 4
+
+    /** A used reroll comes back after this many days; you never hold more than one. */
+    const val REROLL_EVERY_DAYS = 3
+
+    /** Closing the daily quest is worth this many times the usual XP. */
+    const val QUEST_XP_FACTOR = 2
+
+    /**
+     * Picks a list's daily quest among its open [candidates], completely at random – except tasks that were
+     * the quest within the last [QUEST_LOCK_DAYS] days (or earlier today, before a reroll). With fewer than
+     * [QUEST_LOCK_MIN_OPEN] open tasks that lock is lifted, but yesterday's quest is still avoided if anything
+     * else is open. [current] (the quest being rerolled) is never picked again. Null when nothing is open.
+     */
+    fun pickQuest(
+        candidates: List<Long>,
+        history: List<QuestRecord>,
+        today: Long,
+        current: Long?,
+        random: Random,
+    ): Long? {
+        val open = candidates.distinct() - setOfNotNull(current)
+        if (open.isEmpty()) return null
+        val yesterday = history.filter { it.day == today - 1 }.map { it.taskId }.toSet()
+        val locked = history.filter { it.day in (today - QUEST_LOCK_DAYS)..today }.map { it.taskId }.toSet()
+        val pool = if (candidates.distinct().size >= QUEST_LOCK_MIN_OPEN) open - locked else open - yesterday
+        val from = pool.ifEmpty { (open - yesterday).ifEmpty { open } }
+        return from[random.nextInt(from.size)]
+    }
+
+    /** Days until the next reroll is available; 0 means you have one now. Everyone starts with one. */
+    fun rerollDaysLeft(usedDay: Long?, today: Long): Int =
+        if (usedDay == null) 0 else (REROLL_EVERY_DAYS - (today - usedDay)).coerceAtLeast(0).toInt()
+
     fun progress(totalXp: Int): Progress = Progress(totalXp.coerceAtLeast(0))
 
     /**

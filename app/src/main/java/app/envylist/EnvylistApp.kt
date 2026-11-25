@@ -7,7 +7,9 @@ import app.envylist.data.SettingsRepository
 import app.envylist.data.TaskRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import app.envylist.work.DailyQuestWorker
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class AppContainer(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -23,6 +25,9 @@ class EnvylistApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // Daily quests: draw today's (if not yet) and plan the draw after the next midnight.
+        container.scope.launch { container.repository.ensureQuests() }
+        DailyQuestWorker.schedule(this)
     }
 }
 

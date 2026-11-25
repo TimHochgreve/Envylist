@@ -75,6 +75,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.envylist.R
 import app.envylist.data.Board
+import app.envylist.data.RerollResult
 import app.envylist.data.TaskEntity
 import app.envylist.data.TaskListEntity
 import app.envylist.domain.EnvyVoice
@@ -261,6 +262,7 @@ private fun TaskList(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val tasks = board?.tasks.orEmpty()
+    val rerollDaysLeft by viewModel.rerollDaysLeft.collectAsStateWithLifecycle()
 
     // Local copy only while dragging, so the list follows the finger before the database catches up.
     // Otherwise always show the real data (no "all done" flash while loading).
@@ -326,6 +328,20 @@ private fun TaskList(
                     task = task,
                     speech = if (kickedId == task.id) EnvyVoice.kick(context, task) else speechOf(context, task),
                     kicked = kickedId == task.id,
+                    quest = board?.questTaskId == task.id,
+                    rerollDaysLeft = rerollDaysLeft,
+                    onReroll = {
+                        viewModel.rerollQuest { result ->
+                            val text = when (result) {
+                                RerollResult.Done -> context.getString(R.string.reroll_done)
+                                is RerollResult.NotYet -> context.resources.getQuantityString(
+                                    R.plurals.reroll_not_yet, result.daysLeft, result.daysLeft,
+                                )
+                                RerollResult.NothingElse -> context.getString(R.string.reroll_nothing_else)
+                            }
+                            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     onTap = {
                         haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                         viewModel.cycle(task.id)

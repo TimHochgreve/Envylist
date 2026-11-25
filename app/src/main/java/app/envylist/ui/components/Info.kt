@@ -138,6 +138,7 @@ fun SymbolHelpContent(settings: EnvySettings, onClose: () -> Unit) {
         if (settings.levels) {
             EmojiHelpRow("🌿", R.string.help_break)
             EmojiHelpRow("⭐", R.string.help_level)
+            EmojiHelpRow("🎲", R.string.help_quest)
         }
         Text(stringResource(R.string.help_envy), style = MaterialTheme.typography.bodyMedium)
         EnvyLadder(settings)

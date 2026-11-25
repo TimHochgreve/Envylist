@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -29,6 +30,7 @@ class SettingsRepository(private val context: Context) {
         val disabledBreaks = stringSetPreferencesKey("breaks_disabled_v3")
         val celebrateLevel = intPreferencesKey("celebrate_level")
         val celebrateReward = stringPreferencesKey("celebrate_reward")
+        val rerollUsedDay = longPreferencesKey("quest_reroll_used_day")
         val widgetBottomInset = intPreferencesKey("widget_bottom_inset")
 
         /** Up to 1.1 there were four separate thresholds; only read to carry them over. */
@@ -84,6 +86,15 @@ class SettingsRepository(private val context: Context) {
             val off = prefs[Keys.disabledBreaks].orEmpty()
             prefs[Keys.disabledBreaks] = if (enabled) off - index.toString() else off + index.toString()
         }
+    }
+
+    // --- daily quest reroll ---
+
+    /** Epoch day the reroll was last used; null = never (everyone starts with one). */
+    val rerollUsedDay: Flow<Long?> = context.settingsStore.data.map { it[Keys.rerollUsedDay] }
+
+    suspend fun setRerollUsed(day: Long) {
+        context.settingsStore.edit { it[Keys.rerollUsedDay] = day }
     }
 
     // --- level-up banner in the widget ---
