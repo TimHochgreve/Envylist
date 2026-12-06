@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://tkroeger.com/websites/Software/"><b>⬇ Download (APK)</b></a> ·
+  <a href="https://timhochgreve.com/websites/Software/"><b>⬇ Download (APK)</b></a> ·
   <a href="#installation">Installation</a> ·
   <a href="#license">License</a>
 </p>
@@ -84,7 +84,7 @@ Your tasks stay on your phone only. Works on GrapheneOS and other Android system
 
 Envylist is not on the Play Store (yet); it comes as an APK file:
 
-1. On your phone, open **[tkroeger.com/websites/Software](https://tkroeger.com/websites/Software/)**
+1. On your phone, open **[timhochgreve.com/websites/Software](https://timhochgreve.com/websites/Software/)**
    and download **Envylist**.
 2. Tap the downloaded file.
 3. The first time, Android asks whether your browser or file manager may install apps –
