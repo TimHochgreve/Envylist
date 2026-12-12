@@ -55,7 +55,7 @@
     <string name="yield_button">Fine, you first</string>
     <string name="proceed_button">Sorry, doing it anyway</string>
 
-    <string name="cd_status_open">Open – tap to start</string>
+    <string name="cd_status_open">Open – tap when done</string>
     <string name="cd_status_progress">In progress – tap to finish</string>
     <string name="cd_status_done">Finished</string>
     <string name="cd_color">Task actions</string>
@@ -73,12 +73,11 @@
     <string name="envy_from">about %d</string>
     <string name="envy_info_watched">„%1$s“ has watched other tasks get done before it.</string>
     <string name="envy_info_rule">Every task you close makes all other open tasks of this list a little more jealous – and jealous tasks now and then sneak one place up. Finish the jealous task and it is happy again.</string>
-    <string name="envy_info_objection">On the highest level a task now and then objects when you start another one – and every so often it pushes itself to the top.</string>
+    <string name="envy_info_objection">On the highest level a task now and then objects when you tick off another one – and every so often it pushes itself to the top.</string>
     <string name="got_it">Got it</string>
     <string name="cd_envy_info">Explain envy</string>
     <string name="help">What the symbols mean</string>
-    <string name="help_open">Open – tap to start</string>
-    <string name="help_progress">In progress – tap again when done</string>
+    <string name="help_open">Open – tap when done</string>
     <string name="help_done">Done</string>
     <string name="help_reset">Reset (or long-press the task)</string>
     <string name="help_close">Close: glows briefly and moves to the archive. Tap again to undo.</string>
@@ -110,7 +109,7 @@
     <string name="cd_level">Level %d</string>
     <string name="break_enjoyed">enjoyed</string>
     <string name="cd_break">Treat – tap when you enjoyed it</string>
-    <string name="help_break">Treat: tap when enjoyed – it calms the others</string>
+    <string name="help_break">Treat: tap when enjoyed, then confirm with the checkbox – it calms the others</string>
     <string name="help_level">Level bar: closing tasks earns XP, jealous ones more</string>
     <string name="xp_gain_small">+XP</string>
     <string name="xp_gain_good">+lots of XP</string>

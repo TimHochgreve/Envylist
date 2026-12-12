@@ -364,10 +364,6 @@ private fun TaskList(
                         viewModel.cycle(item.id, onBlocked = {
                             Toast.makeText(context, R.string.subtasks_first, Toast.LENGTH_SHORT).show()
                         })
-                        // Enjoying a break: the others calm down and say so.
-                        if (item.isReward && !item.archivePending) {
-                            Toast.makeText(context, EnvyVoice.calm(context), Toast.LENGTH_SHORT).show()
-                        }
                     },
                     onLongPress = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -379,6 +375,10 @@ private fun TaskList(
                     onToggleClose = {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         viewModel.toggleClose(item.id)
+                        // Confirming a break: the others calm down and say so.
+                        if (item.isReward && !item.archivePending) {
+                            Toast.makeText(context, EnvyVoice.calm(context), Toast.LENGTH_SHORT).show()
+                        }
                     },
                     dragHandle = handle,
                     modifier = modifier,

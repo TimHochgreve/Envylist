@@ -69,13 +69,13 @@
         <item>Rote Karte für alle anderen! 🤬</item>
     </string-array>
 
-    <!-- Einspruch-Dialog: %1$s = die Aufgabe, die du anfangen willst -->
+    <!-- Einspruch-Dialog: %1$s = die Aufgabe, die du gerade abhaken willst -->
     <string-array name="envy_objection_long">
         <item>Moment mal! Ich warte schon eine Ewigkeit – und jetzt soll „%1$s“ vor mir dran sein?!</item>
         <item>Echt jetzt? Alle ziehen an mir vorbei. Und „%1$s“ darf schon wieder vor?</item>
         <item>Ich hab lange genug zugesehen. Nicht schon wieder! „%1$s“ kann warten – ICH bin dran! 😤</item>
         <item>„%1$s“?! Ernsthaft?! Ich steh hier seit Ewigkeiten und werde ignoriert! 🤬</item>
-        <item>Stopp! Bevor du „%1$s“ anfängst: Du hast mich schon so oft übergangen. Das reicht!</item>
+        <item>Stopp! Bevor du „%1$s“ abhakst: Du hast mich schon so oft übergangen. Das reicht!</item>
         <item>Weißt du, wie es sich anfühlt, nie gewählt zu werden? Und jetzt auch noch „%1$s“? 😢</item>
         <item>Ich hab mir so oft auf die Zunge gebissen. Aber bei „%1$s“ ist Schluss! 😡</item>
         <item>Nur damit das klar ist: Alle anderen waren vor mir dran. Und jetzt auch noch „%1$s“. 🤬</item>

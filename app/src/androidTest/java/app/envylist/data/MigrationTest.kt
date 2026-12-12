@@ -166,7 +166,8 @@ class MigrationTest {
                 val active = dao.active(1)
                 assertEquals(listOf("Keller", "Eis"), active.map { it.title })
                 assertEquals(listOf(null, null), active.map { it.parentId })
-                assertEquals(TaskStatus.IN_PROGRESS, active.first().status)
+                // 1.6 dropped the "in progress" step: a half-started task is simply open again
+                assertEquals(TaskStatus.OPEN, active.first().status)
                 assertEquals(14, dao.totalXp())
                 assertEquals(null, dao.completions(1).single().groupId)
                 assertEquals(1L, dao.questOn(1, 20_000))

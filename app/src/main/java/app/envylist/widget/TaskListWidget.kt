@@ -389,7 +389,6 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
     val objector = board.objectorFor(task)
     val mainAction: Action? = when {
         placeAction != null -> placeAction
-        task.isReward -> actionRunCallback<CycleStatusAction>(actionParametersOf(WidgetKeys.TaskId to task.id))
         done -> null
         objector != null -> actionStartActivity(WidgetIntents.envyPrompt(context, task.id, objector.id))
         else -> actionRunCallback<CycleStatusAction>(actionParametersOf(WidgetKeys.TaskId to task.id))
@@ -482,7 +481,7 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
                 EnvyBadge(task, placeAction ?: actionStartActivity(WidgetIntents.envyInfo(context, task.id)))
             }
 
-            if (done && !task.isReward) {
+            if (done) {
                 RowIcon(
                     R.drawable.ic_reset, R.string.cd_reset,
                     placeAction ?: actionRunCallback<ResetAction>(actionParametersOf(WidgetKeys.TaskId to task.id)),

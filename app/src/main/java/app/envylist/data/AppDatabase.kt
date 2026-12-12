@@ -13,7 +13,7 @@ import androidx.sqlite.execSQL
 
 @Database(
     entities = [TaskListEntity::class, TaskEntity::class, CompletionEntity::class, QuestEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         // 1.3: breaks (kind) and XP. Never drop user data: only columns are added.
@@ -40,8 +40,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 1.6: no more "in progress" step – a tap ticks a task off. Half-started tasks are simply open again. */
+        val DROP_IN_PROGRESS = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("UPDATE tasks SET status = 'OPEN' WHERE status = 'IN_PROGRESS'")
+            }
+        }
+
         fun builder(context: Context, name: String = NAME): Builder<AppDatabase> =
-            Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(REBALANCE_XP)
+            Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(REBALANCE_XP, DROP_IN_PROGRESS)
 
         fun create(context: Context): AppDatabase = builder(context).build()
     }

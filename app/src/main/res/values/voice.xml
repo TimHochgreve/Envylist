@@ -69,13 +69,13 @@
         <item>Red card for everyone else! 🤬</item>
     </string-array>
 
-    <!-- Objection dialog: %1$s = the task you want to start -->
+    <!-- Objection dialog: %1$s = the task you are about to tick off -->
     <string-array name="envy_objection_long">
         <item>Hold on! I\'ve been waiting forever – and now „%1$s“ gets to go before me?!</item>
         <item>Seriously? Everybody overtakes me. And „%1$s“ jumps the queue again?</item>
         <item>I watched and watched. Not again! „%1$s“ can wait – it\'s MY turn! 😤</item>
         <item>„%1$s“?! Really?! I\'ve been standing here for ages and get ignored! 🤬</item>
-        <item>Stop! Before you start „%1$s“: you\'ve passed me over again and again. Enough!</item>
+        <item>Stop! Before you tick off „%1$s“: you\'ve passed me over again and again. Enough!</item>
         <item>Do you know how it feels never to be picked? And now „%1$s“ too? 😢</item>
         <item>I bit my tongue so many times. But „%1$s“ is where I draw the line! 😡</item>
         <item>Just so we\'re clear: everyone went before me. „%1$s“ would be one more. 🤬</item>

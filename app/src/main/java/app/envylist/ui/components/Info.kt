@@ -37,7 +37,6 @@ import app.envylist.domain.EnvySettings
 import app.envylist.domain.TaskItem
 import app.envylist.domain.TaskPalette
 import app.envylist.ui.theme.DoneGreen
-import app.envylist.ui.theme.ProgressYellow
 
 fun levelName(level: EnvyLevel): Int = when (level) {
     EnvyLevel.CALM, EnvyLevel.MILD -> R.string.level_mild
@@ -128,7 +127,6 @@ fun SymbolHelpContent(settings: EnvySettings, onClose: () -> Unit) {
         modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
     ) {
         HelpRow(R.drawable.ic_status_open, MaterialTheme.colorScheme.onSurfaceVariant, R.string.help_open)
-        HelpRow(R.drawable.ic_status_progress, ProgressYellow, R.string.help_progress)
         HelpRow(R.drawable.ic_status_done, DoneGreen, R.string.help_done)
         HelpRow(R.drawable.ic_reset, MaterialTheme.colorScheme.onSurfaceVariant, R.string.help_reset)
         HelpRow(R.drawable.ic_checkbox_empty, MaterialTheme.colorScheme.onSurface, R.string.help_close)

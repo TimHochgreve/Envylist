@@ -211,7 +211,7 @@ class TaskRepository(
             val now = clock()
             db.withTransaction {
                 if (parent.status == TaskStatus.DONE) {
-                    dao.updateTask(parent.copy(status = TaskStatus.IN_PROGRESS, completedAt = null, archivePendingAt = null))
+                    dao.updateTask(parent.copy(status = TaskStatus.OPEN, completedAt = null, archivePendingAt = null))
                 }
                 dao.insertTask(
                     TaskEntity(
@@ -247,12 +247,12 @@ class TaskRepository(
     }
 
     /**
-     * One tap: open → in progress → done. Completing a task while another one objects
-     * returns [CycleResult.Objection] unless [force] is set.
+     * One tap: open → done (closing it with the checkbox confirms it). Breaks work the same way,
+     * so none is enjoyed by accident. Ticking off a task while another one objects returns
+     * [CycleResult.Objection] unless [force] is set.
      */
     suspend fun cycle(taskId: Long, force: Boolean = false): CycleResult {
         val task = dao.task(taskId) ?: return CycleResult.Unchanged
-        if (task.kind == TaskKind.REWARD) return enjoy(task)
         val next = EnvyEngine.nextStatus(task.status) ?: return CycleResult.Unchanged
         // The main task is ticked off last: only once all its subtasks are done.
         if (next == TaskStatus.DONE && task.parentId == null &&
@@ -260,8 +260,8 @@ class TaskRepository(
         ) {
             return CycleResult.Blocked
         }
-        // Jealous tasks complain once: when you *start* another task.
-        if (next == TaskStatus.IN_PROGRESS && !force) {
+        // Jealous tasks complain once: when you tick off another task (never about a break).
+        if (next == TaskStatus.DONE && !force) {
             val board = board(task.listId)
             val item = board.tasks.firstOrNull { it.id == taskId }
             val objector = EnvyEngine.objector(taskId, board.tasks, board.settings)
@@ -276,27 +276,6 @@ class TaskRepository(
                 dao.updateTask(if (next == TaskStatus.DONE) fresh.copy(status = next, completedAt = now) else fresh.copy(status = next))
             }
         }
-        return CycleResult.Changed
-    }
-
-    /**
-     * A break is enjoyed with a single tap: it lights up and leaves like a closed task.
-     * Tapping again within the grace period takes it back.
-     */
-    private suspend fun enjoy(task: TaskEntity): CycleResult {
-        write {
-            val t = dao.task(task.id) ?: return@write
-            if (t.archivedAt != null) return@write
-            val now = clock()
-            dao.updateTask(
-                if (t.archivePendingAt == null) {
-                    t.copy(status = TaskStatus.DONE, completedAt = now, archivePendingAt = now)
-                } else {
-                    t.copy(status = TaskStatus.OPEN, completedAt = null, archivePendingAt = null)
-                },
-            )
-        }
-        scheduleSweep()
         return CycleResult.Changed
     }
 
@@ -337,7 +316,7 @@ class TaskRepository(
             // A subtask that is open again means its group isn't finished any more.
             val parent = t.parentId?.let { dao.task(it) }
             if (parent != null && parent.status == TaskStatus.DONE && parent.archivedAt == null) {
-                dao.updateTask(parent.copy(status = TaskStatus.IN_PROGRESS, completedAt = null, archivePendingAt = null))
+                dao.updateTask(parent.copy(status = TaskStatus.OPEN, completedAt = null, archivePendingAt = null))
             }
         }
     }

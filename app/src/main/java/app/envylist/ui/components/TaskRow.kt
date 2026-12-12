@@ -194,7 +194,7 @@ fun TaskRow(
                 )
             }
             if (task.level != EnvyLevel.CALM && !task.isReward) EnvyBadge(task, onClick = onEnvyInfo)
-            if (done && !task.isReward) {
+            if (done) {
                 IconButton(onClick = onReset) {
                     Icon(
                         painterResource(R.drawable.ic_reset),

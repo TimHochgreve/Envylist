@@ -178,10 +178,13 @@ object EnvyEngine {
     /** Share of the times a task at objection level actually speaks up. Rarely enough not to nag. */
     const val OBJECTION_CHANCE = 0.2
 
-    /** Next status for a tap; `null` means a tap does nothing (done tasks need an explicit reset). */
+    /**
+     * Next status for a tap: one tap and it's done (closing it with the checkbox confirms it).
+     * `null` means a tap does nothing (done tasks need an explicit reset).
+     * IN_PROGRESS is no longer used (since 1.6); old rows were turned back into OPEN.
+     */
     fun nextStatus(current: TaskStatus): TaskStatus? = when (current) {
-        TaskStatus.OPEN -> TaskStatus.IN_PROGRESS
-        TaskStatus.IN_PROGRESS -> TaskStatus.DONE
+        TaskStatus.OPEN, TaskStatus.IN_PROGRESS -> TaskStatus.DONE
         TaskStatus.DONE -> null
     }
 
@@ -221,8 +224,8 @@ object EnvyEngine {
     }
 
     /**
-     * Whether tapping [task] would *start* it while another task objects. Jealous tasks complain once,
-     * when you begin working on something else, not again when you finish it.
+     * Whether tapping [task] would tick it off while another task objects. Jealous tasks complain
+     * once, on that tap; closing it afterwards (the checkbox) never brings a second complaint.
      */
     fun wouldObject(
         task: TaskItem,
@@ -230,7 +233,7 @@ object EnvyEngine {
         settings: EnvySettings,
         chance: Double = OBJECTION_CHANCE,
     ): TaskItem? =
-        if (nextStatus(task.status) == TaskStatus.IN_PROGRESS) objector(task.id, tasks, settings, chance) else null
+        if (nextStatus(task.status) == TaskStatus.DONE) objector(task.id, tasks, settings, chance) else null
 
     /** A task this many points beyond the objection level pushes itself to the top again. */
     const val KICK_EVERY = 3

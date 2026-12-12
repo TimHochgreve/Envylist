@@ -56,14 +56,14 @@ class EnvyEngineTest {
 
     @Test
     fun theMainTaskIsTickedOffLast() {
-        val main = item(1, 0, TaskStatus.IN_PROGRESS)
+        val main = item(1, 0)
         val open = listOf(main, item(11, 0, parentId = 1), item(12, 0, TaskStatus.DONE, parentId = 1))
         assertTrue(EnvyEngine.blockedBySubtasks(main, open))
         val allDone = listOf(main, item(11, 0, TaskStatus.DONE, parentId = 1), item(12, 0, TaskStatus.DONE, parentId = 1))
         assertFalse(EnvyEngine.blockedBySubtasks(main, allDone))
-        // starting it is always fine, and tasks without subtasks are never blocked
-        assertFalse(EnvyEngine.blockedBySubtasks(item(1, 0), open))
-        assertFalse(EnvyEngine.blockedBySubtasks(item(2, 0, TaskStatus.IN_PROGRESS), open))
+        // tasks without subtasks are never blocked, and neither are subtasks
+        assertFalse(EnvyEngine.blockedBySubtasks(item(2, 0), open))
+        assertFalse(EnvyEngine.blockedBySubtasks(open[1], open))
     }
 
     @Test
@@ -121,9 +121,9 @@ class EnvyEngineTest {
     }
 
     @Test
-    fun statusCyclesForwardAndStopsAtDone() {
-        assertEquals(TaskStatus.IN_PROGRESS, EnvyEngine.nextStatus(TaskStatus.OPEN))
-        assertEquals(TaskStatus.DONE, EnvyEngine.nextStatus(TaskStatus.IN_PROGRESS))
+    fun oneTapAndItIsDone() {
+        assertEquals(TaskStatus.DONE, EnvyEngine.nextStatus(TaskStatus.OPEN))
+        assertEquals(TaskStatus.DONE, EnvyEngine.nextStatus(TaskStatus.IN_PROGRESS)) // old rows, just in case
         assertNull(EnvyEngine.nextStatus(TaskStatus.DONE))
     }
 
@@ -139,10 +139,11 @@ class EnvyEngineTest {
     }
 
     @Test
-    fun objectionOnlyOnceWhenStartingAnotherTask() {
-        val tasks = listOf(item(1, 0, TaskStatus.OPEN), item(2, 0, TaskStatus.IN_PROGRESS), item(3, 22))
-        assertEquals(3L, EnvyEngine.wouldObject(tasks[0], tasks, settings, chance = 1.0)?.id) // starting → complains
-        assertNull(EnvyEngine.wouldObject(tasks[1], tasks, settings, chance = 1.0))            // finishing → no second time
+    fun objectionOnlyOnceWhenTickingOffAnotherTask() {
+        val tasks = listOf(item(1, 0, TaskStatus.OPEN), item(2, 0, TaskStatus.DONE), item(3, 22), item(4, 0, kind = TaskKind.REWARD))
+        assertEquals(3L, EnvyEngine.wouldObject(tasks[0], tasks, settings, chance = 1.0)?.id) // ticking off → complains
+        assertNull(EnvyEngine.wouldObject(tasks[1], tasks, settings, chance = 1.0))            // closing it → no second time
+        assertNull(EnvyEngine.wouldObject(tasks[3], tasks, settings, chance = 1.0))            // a treat is always fine
     }
 
     @Test

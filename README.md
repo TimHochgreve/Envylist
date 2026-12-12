@@ -41,7 +41,7 @@ and they let you know.
 Every task has its own temper: each one rolls its own path through the levels,
 so tasks added together don't all start complaining at the same moment.
 Jealous tasks now and then sneak one place up the list – the more jealous, the more often.
-On the objection level a task sometimes speaks up **before** you start another one –
+On the objection level a task sometimes speaks up **before** you tick off another one –
 and a task that gets ignored long enough eventually pushes itself to the top.
 So the unpleasant chores can't hide at the bottom forever.
 
@@ -52,7 +52,7 @@ the more it is worth. How much exactly stays a little secret: the bar just fills
 a new level, with confetti, and a **treat** pops up somewhere in your list: a green task just for you,
 like *Go get yourself an ice cream*, *Order something tasty tonight* or *You're done for today!*
 
-Treats are never jealous and never complain. Enjoying one even calms the others down a little.
+Treats are never jealous and never complain. Tap it when you enjoyed it and confirm with the checkbox (so none goes by accident) – it even calms the others down a little.
 Add your own favourite treats and switch off any of the 4 built-in suggestions you don't like.
 
 ### Daily quest
@@ -80,7 +80,7 @@ indented under their task, and the task and its subtasks are one group:
 - **Widget first:** everything works right on the home screen – tick off, add, reorder, close.
   To move a task in the widget, pick "Move" in its menu and tap the spot where it should go.
   The widget can be stretched to almost full screen.
-- **Three states with a tap:** open → in progress → done (struck through). ↺ resets.
+- **One tap and it's done** (struck through); ↺ resets. Closing it with the checkbox confirms it – treats too.
 - **Close instead of delete:** finished tasks are ticked off, glow for a moment and move to the archive –
   a nice list of everything you got done. Ticked by accident? Just tap again.
 - **Multiple lists**, multi-line tasks, **subtasks**, drag & drop sorting.
@@ -112,15 +112,14 @@ Requires Android 8.0 or newer.
 
 | Symbol | Meaning |
 |:---:|---|
-| ○ | open – tap to start |
-| ◐ | in progress – tap again when done |
+| ○ | open – tap when done |
 | ✓ | done |
 | ↺ | reset (or long-press the task) |
 | ☐ | close: moves to the archive |
 | ⋮ | task menu: move, edit, add subtasks, delete |
 | ↳ 2/5 | subtasks done out of all – the main task is ticked off last |
 | 👀 😒 😤 🤬 | envy levels – tap for details |
-| 🌿 | treat – tap when you enjoyed it |
+| 🌿 | treat – tap when you enjoyed it, then confirm with the checkbox |
 | 2× XP | daily quest – double XP today; the round arrow at the top of the app rerolls it |
 | ③ ▰▰▱ | your level – the bar fills as you close tasks |
 
