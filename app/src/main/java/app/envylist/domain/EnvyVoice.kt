@@ -10,6 +10,7 @@ object EnvyVoice {
 
     fun line(context: Context, item: TaskItem): String? {
         if (item.isReward) return null // treats speak for themselves
+        if (item.isSubtask) return null // the group speaks through its main task
         val res = when (item.level) {
             EnvyLevel.CALM -> return null
             EnvyLevel.MILD -> R.array.envy_mild

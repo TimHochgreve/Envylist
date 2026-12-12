@@ -112,8 +112,10 @@ fun TaskRow(
         targetValue = when {
             task.isReward -> lerp(MaterialTheme.colorScheme.surfaceContainerHigh, BreakGreen, 0.30f)
             done -> MaterialTheme.colorScheme.surfaceContainerLow
-            task.isSubtask -> MaterialTheme.colorScheme.surfaceContainer
+            // subtasks wear their group's mood, a little lighter
+            urgency != null && task.isSubtask -> lerp(MaterialTheme.colorScheme.surfaceContainer, Color(urgency), 0.22f)
             urgency != null -> lerp(MaterialTheme.colorScheme.surfaceContainerHigh, Color(urgency), 0.30f)
+            task.isSubtask -> MaterialTheme.colorScheme.surfaceContainer
             else -> MaterialTheme.colorScheme.surfaceContainerHigh
         },
         animationSpec = tween(350),
@@ -193,7 +195,7 @@ fun TaskRow(
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
-            if (task.level != EnvyLevel.CALM && !task.isReward) EnvyBadge(task, onClick = onEnvyInfo)
+            if (task.level != EnvyLevel.CALM && !task.isReward && !task.isSubtask) EnvyBadge(task, onClick = onEnvyInfo)
             if (done) {
                 IconButton(onClick = onReset) {
                     Icon(

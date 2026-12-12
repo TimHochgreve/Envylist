@@ -46,7 +46,10 @@ data class TaskItem(
     /** This task's own schedule: when it reaches which level. */
     val thresholds: Thresholds,
     val kind: TaskKind = TaskKind.TASK,
-    /** Set for a subtask: the task it belongs to. Subtasks have no envy of their own, the group shares one. */
+    /**
+     * Set for a subtask: the task it belongs to. Subtasks have no envy of their own (envy 0), the group shares
+     * one; a subtask's [level] is its group's, so it can wear the group's colour.
+     */
     val parentId: Long? = null,
     /** A subtask that was closed (counted) but stays visible, ticked off, until its group is done. */
     val closed: Boolean = false,

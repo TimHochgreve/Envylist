@@ -167,10 +167,17 @@ fun TaskEditorContent(
     onAddSubtask: ((String) -> Unit)? = null,
     onRenameSubtask: (id: Long, title: String) -> Unit = { _, _ -> },
     onDeleteSubtask: (id: Long) -> Unit = {},
+    onMoveSubtask: (id: Long, delta: Int) -> Unit = { _, _ -> },
 ) {
     var title by remember { mutableStateOf(task.title) }
     var color by remember { mutableIntStateOf(task.color) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val draft = remember { SubtaskDraft() }
+    // Saving also keeps a subtask that was typed but not added with + yet, and an unfinished rename.
+    fun save() {
+        draft.flush(onAddSubtask, onRenameSubtask)
+        onSave(title, color)
+    }
 
     Text(
         stringResource(if (task.parentId != null) R.string.edit_subtask else R.string.edit_task),
@@ -187,11 +194,11 @@ fun TaskEditorContent(
     )
     if (onAddSubtask != null && task.parentId == null && task.kind == TaskKind.TASK) {
         Spacer(Modifier.height(12.dp))
-        SubtaskSection(subtasks, onAddSubtask, onRenameSubtask, onDeleteSubtask)
+        SubtaskSection(subtasks, draft, onAddSubtask, onRenameSubtask, onDeleteSubtask, onMoveSubtask)
     }
     Spacer(Modifier.height(14.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = { onSave(title, color); onMoveTop() }, modifier = Modifier.weight(1f)) {
+        OutlinedButton(onClick = { save(); onMoveTop() }, modifier = Modifier.weight(1f)) {
             Icon(painterResource(R.drawable.ic_arrow_top), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.move_top), maxLines = 1)
@@ -205,7 +212,7 @@ fun TaskEditorContent(
     }
     if (onPickPlace != null) {
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = { onSave(title, color); onPickPlace() }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { save(); onPickPlace() }, modifier = Modifier.fillMaxWidth()) {
             Icon(painterResource(R.drawable.ic_drag), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.move_pick), maxLines = 1)
@@ -230,7 +237,21 @@ fun TaskEditorContent(
         }
         Spacer(Modifier.weight(1f))
         TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        Button(onClick = { onSave(title, color); onDismiss() }) { Text(stringResource(R.string.save)) }
+        Button(onClick = { save(); onDismiss() }) { Text(stringResource(R.string.save)) }
+    }
+}
+
+/** What is being typed in the subtask section, so the editor's Save can keep it too. */
+private class SubtaskDraft {
+    var text by mutableStateOf("")
+    var editing by mutableStateOf<Long?>(null)
+    var editValue by mutableStateOf(TextFieldValue(""))
+
+    fun flush(onAdd: ((String) -> Unit)?, onRename: (Long, String) -> Unit) {
+        editing?.let { id -> if (editValue.text.isNotBlank()) onRename(id, editValue.text) }
+        editing = null
+        if (text.isNotBlank()) onAdd?.invoke(text)
+        text = ""
     }
 }
 
@@ -241,13 +262,15 @@ fun TaskEditorContent(
 @Composable
 private fun SubtaskSection(
     subtasks: List<TaskEntity>,
+    draft: SubtaskDraft,
     onAdd: (String) -> Unit,
     onRename: (Long, String) -> Unit,
     onDelete: (Long) -> Unit,
+    onMove: (Long, Int) -> Unit,
 ) {
-    var text by remember { mutableStateOf("") }
-    var editing by remember { mutableStateOf<Long?>(null) }
-    var editValue by remember { mutableStateOf(TextFieldValue("")) }
+    var text by draft::text
+    var editing by draft::editing
+    var editValue by draft::editValue
     val editFocus = remember { FocusRequester() }
     // Tapping a subtask puts the cursor right into it, at the end.
     LaunchedEffect(editing) { if (editing != null) editFocus.requestFocus() }
@@ -296,6 +319,16 @@ private fun SubtaskSection(
                 IconButton(onClick = { saveEdit() }, enabled = editValue.text.isNotBlank()) {
                     Icon(painterResource(R.drawable.ic_status_done), contentDescription = stringResource(R.string.save))
                 }
+            }
+            // Order it among the other subtasks (stays open, so it can go several steps), or delete it.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { onMove(s.id, -1) }) {
+                    Icon(painterResource(R.drawable.ic_arrow_up), contentDescription = stringResource(R.string.move_up))
+                }
+                IconButton(onClick = { onMove(s.id, +1) }) {
+                    Icon(painterResource(R.drawable.ic_arrow_down), contentDescription = stringResource(R.string.move_down))
+                }
+                Spacer(Modifier.weight(1f))
                 IconButton(onClick = { onDelete(s.id); editing = null }) {
                     Icon(
                         painterResource(R.drawable.ic_delete),

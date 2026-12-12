@@ -381,8 +381,9 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
         task.archivePending -> color(GLOW_GREEN, 0.45f)
         task.isReward -> color(TaskRepository.BREAK_GREEN, 0.30f)
         done -> GlanceTheme.colors.surface
-        task.isSubtask -> GlanceTheme.colors.surfaceVariant
+        urgency != null && task.isSubtask -> color(urgency, 0.22f) // subtasks wear their group's mood
         urgency != null -> color(urgency, 0.30f)
+        task.isSubtask -> GlanceTheme.colors.surfaceVariant
         else -> GlanceTheme.colors.secondaryContainer
     }
     // Completing while another task objects opens the objection dialog instead.
@@ -477,7 +478,7 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
                 )
             }
 
-            if (task.level != EnvyLevel.CALM && !task.isReward) {
+            if (task.level != EnvyLevel.CALM && !task.isReward && !task.isSubtask) {
                 EnvyBadge(task, placeAction ?: actionStartActivity(WidgetIntents.envyInfo(context, task.id)))
             }
 

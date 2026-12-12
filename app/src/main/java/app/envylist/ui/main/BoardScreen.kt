@@ -618,6 +618,7 @@ private fun TaskEditorDialog(viewModel: MainViewModel, taskId: Long, onDismiss: 
                 onAddSubtask = { viewModel.addSubtask(t.id, it) },
                 onRenameSubtask = { id, title -> viewModel.renameTask(id, title) },
                 onDeleteSubtask = { viewModel.deleteTask(it) },
+                onMoveSubtask = { id, delta -> viewModel.moveBy(id, delta) },
                 onSave = { title, color -> viewModel.editTask(t.id, title, color) },
                 onMoveTop = { viewModel.moveToTop(t.id); onDismiss() },
                 onMove = { delta -> viewModel.moveBy(t.id, delta) },

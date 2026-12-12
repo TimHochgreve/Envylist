@@ -666,10 +666,14 @@ class TaskRepository(
             val events = completions.map { Completion(it.taskId, it.timestamp, it.kind, it.groupId) }
             // Each task directly followed by its subtasks.
             val ordered = EnvyEngine.grouped(tasks, { it.id }, { it.parentId }, { it.position })
+            // A group has one envy, held by its main task.
+            val groupLevel = HashMap<Long, EnvyLevel>()
             return ordered.map { t ->
-                // A group has one envy, held by its main task; subtasks are never jealous themselves.
-                val envy = if (t.parentId != null) 0 else EnvyEngine.envyOf(t.id, t.status, t.envyBaseline, events, t.kind)
                 val thresholds = EnvyEngine.thresholdsFor(t.id, t.envyBaseline, s)
+                // Subtasks are never jealous themselves (envy 0), but they wear the colour of their group's mood.
+                val envy = if (t.parentId != null) 0 else EnvyEngine.envyOf(t.id, t.status, t.envyBaseline, events, t.kind)
+                val level = t.parentId?.let { groupLevel[it] ?: EnvyLevel.CALM }
+                    ?: EnvyEngine.level(envy, s, thresholds).also { groupLevel[t.id] = it }
                 TaskItem(
                     id = t.id,
                     listId = t.listId,
@@ -678,7 +682,7 @@ class TaskRepository(
                     status = t.status,
                     position = t.position,
                     envy = envy,
-                    level = EnvyEngine.level(envy, s, thresholds),
+                    level = level,
                     archivePending = t.archivePendingAt != null,
                     completedAt = t.completedAt,
                     thresholds = thresholds,
