@@ -120,6 +120,8 @@ class TaskActionsActivity : ComponentActivity() {
                             task = t,
                             subtasks = subtasks,
                             onAddSubtask = { title -> appLaunch { repo.addSubtask(t.id, title) } },
+                            onRenameSubtask = { id, title -> appLaunch { repo.renameTask(id, title) } },
+                            onDeleteSubtask = { id -> appLaunch { repo.deleteTask(id) } },
                             onSave = { title, color -> appLaunch { repo.editTask(t.id, title, color) } },
                             onMoveTop = { appLaunch { repo.moveToTop(t.id) }; finish() },
                             onMove = { delta -> appLaunch { repo.moveBy(t.id, delta) } },

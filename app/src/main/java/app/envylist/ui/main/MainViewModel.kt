@@ -118,6 +118,7 @@ class MainViewModel(
     }
 
     fun addSubtask(parentId: Long, title: String) = launch { repo.addSubtask(parentId, title) }
+    fun renameTask(taskId: Long, title: String) = launch { repo.renameTask(taskId, title) }
     fun observeSubtasks(parentId: Long) = repo.observeSubtasks(parentId)
 
     /** "Fine, you first": the jealous task moves to the top, nothing gets finished. */

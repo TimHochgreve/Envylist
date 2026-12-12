@@ -238,6 +238,12 @@ class TaskRepository(
         dao.updateTask(t.copy(title = clean, color = color))
     }
 
+    suspend fun renameTask(taskId: Long, title: String) = write {
+        val t = dao.task(taskId) ?: return@write
+        val clean = title.trim()
+        if (clean.isNotEmpty()) dao.updateTask(t.copy(title = clean))
+    }
+
     /** Deleting a task takes its subtasks with it. */
     suspend fun deleteTask(taskId: Long) = write {
         db.withTransaction {

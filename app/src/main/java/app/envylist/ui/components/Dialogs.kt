@@ -30,6 +30,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -50,11 +51,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import app.envylist.R
 import app.envylist.data.TaskEntity
 import app.envylist.domain.EnvyVoice
@@ -94,7 +102,8 @@ fun DialogCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
         shadowElevation = 8.dp,
         modifier = modifier.widthIn(max = 460.dp),
     ) {
-        Column(Modifier.padding(20.dp), content = content)
+        // Scrolls when it gets taller than the room left above the keyboard (e.g. many subtasks).
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), content = content)
     }
 }
 
@@ -156,6 +165,8 @@ fun TaskEditorContent(
     /** The task's subtasks; shown together with [onAddSubtask] for normal top-level tasks. */
     subtasks: List<TaskEntity> = emptyList(),
     onAddSubtask: ((String) -> Unit)? = null,
+    onRenameSubtask: (id: Long, title: String) -> Unit = { _, _ -> },
+    onDeleteSubtask: (id: Long) -> Unit = {},
 ) {
     var title by remember { mutableStateOf(task.title) }
     var color by remember { mutableIntStateOf(task.color) }
@@ -176,7 +187,7 @@ fun TaskEditorContent(
     )
     if (onAddSubtask != null && task.parentId == null && task.kind == TaskKind.TASK) {
         Spacer(Modifier.height(12.dp))
-        SubtaskSection(subtasks, onAddSubtask)
+        SubtaskSection(subtasks, onAddSubtask, onRenameSubtask, onDeleteSubtask)
     }
     Spacer(Modifier.height(14.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -223,37 +234,36 @@ fun TaskEditorContent(
     }
 }
 
-/** The subtasks a task already has, and a field to add more – one after the other, the dialog stays open. */
+/**
+ * The subtasks a task already has – tap one to fix a typo or delete it – and a field to add more,
+ * one after the other (the dialog stays open).
+ */
 @Composable
-private fun SubtaskSection(subtasks: List<TaskEntity>, onAdd: (String) -> Unit) {
+private fun SubtaskSection(
+    subtasks: List<TaskEntity>,
+    onAdd: (String) -> Unit,
+    onRename: (Long, String) -> Unit,
+    onDelete: (Long) -> Unit,
+) {
     var text by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<Long?>(null) }
+    var editValue by remember { mutableStateOf(TextFieldValue("")) }
+    val editFocus = remember { FocusRequester() }
+    // Tapping a subtask puts the cursor right into it, at the end.
+    LaunchedEffect(editing) { if (editing != null) editFocus.requestFocus() }
     fun submit() {
         if (text.isNotBlank()) {
             onAdd(text)
             text = ""
         }
     }
-    Text(stringResource(R.string.subtasks), style = MaterialTheme.typography.labelLarge)
-    subtasks.forEach { s ->
-        val done = s.status == TaskStatus.DONE
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-            Icon(
-                painterResource(if (done) R.drawable.ic_status_done else R.drawable.ic_status_open),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                s.title,
-                maxLines = 2,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    fun saveEdit() {
+        val id = editing ?: return
+        if (editValue.text.isNotBlank()) onRename(id, editValue.text)
+        editing = null
     }
+    Text(stringResource(R.string.subtasks), style = MaterialTheme.typography.labelLarge)
+    // The input sits on top, so it stays in view above the keyboard however many subtasks there are.
     Spacer(Modifier.height(6.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
@@ -268,6 +278,68 @@ private fun SubtaskSection(subtasks: List<TaskEntity>, onAdd: (String) -> Unit) 
         Spacer(Modifier.width(8.dp))
         FilledIconButton(onClick = { submit() }, enabled = text.isNotBlank()) {
             Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add_subtask))
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+    subtasks.forEach { s ->
+        val done = s.status == TaskStatus.DONE
+        if (editing == s.id) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                OutlinedTextField(
+                    value = editValue,
+                    onValueChange = { editValue = it },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { saveEdit() }),
+                    modifier = Modifier.weight(1f).focusRequester(editFocus).submitOnHardwareEnter { saveEdit() },
+                )
+                IconButton(onClick = { saveEdit() }, enabled = editValue.text.isNotBlank()) {
+                    Icon(painterResource(R.drawable.ic_status_done), contentDescription = stringResource(R.string.save))
+                }
+                IconButton(onClick = { onDelete(s.id); editing = null }) {
+                    Icon(
+                        painterResource(R.drawable.ic_delete),
+                        contentDescription = stringResource(R.string.delete),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClickLabel = stringResource(R.string.edit_subtask)) {
+                        saveEdit()
+                        editing = s.id
+                        editValue = TextFieldValue(s.title, selection = TextRange(s.title.length))
+                    }
+                    .padding(start = 4.dp, top = 6.dp, bottom = 6.dp),
+            ) {
+                Icon(
+                    painterResource(if (done) R.drawable.ic_status_done else R.drawable.ic_status_open),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    s.title,
+                    maxLines = 2,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    painterResource(R.drawable.ic_edit),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.padding(end = 8.dp).size(16.dp),
+                )
+            }
         }
     }
 }
