@@ -27,7 +27,7 @@ data class TaskListEntity(
             onDelete = ForeignKey.CASCADE,
         ),
     ],
-    indices = [Index("listId")],
+    indices = [Index("listId"), Index("parentId")],
 )
 data class TaskEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -46,6 +46,10 @@ data class TaskEntity(
     val archivedAt: Long? = null,
     /** A normal task or a break you got for a level-up. */
     @ColumnInfo(defaultValue = "TASK") val kind: TaskKind = TaskKind.TASK,
+    /** Set for a subtask: the task it belongs to (one level only). Its position counts among its siblings. */
+    val parentId: Long? = null,
+    /** Subtasks only: closed (counted) but still shown, ticked off, until the whole group is archived. */
+    val closedAt: Long? = null,
 )
 
 /** A daily quest: on [day] (epoch day, local time) task [taskId] was the quest of list [listId]. Rerolls add a row. */
@@ -70,4 +74,6 @@ data class CompletionEntity(
     @ColumnInfo(defaultValue = "TASK") val kind: TaskKind = TaskKind.TASK,
     /** XP earned with this completion. */
     @ColumnInfo(defaultValue = "0") val xp: Int = 0,
+    /** For a closed subtask: its parent. That group calms down instead of getting jealous. */
+    val groupId: Long? = null,
 )

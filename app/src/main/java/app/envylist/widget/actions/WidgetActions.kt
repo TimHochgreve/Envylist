@@ -1,10 +1,15 @@
 package app.envylist.widget.actions
 
 import android.content.Context
+import android.widget.Toast
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
+import app.envylist.R
 import app.envylist.container
+import app.envylist.data.CycleResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 object WidgetKeys {
     val TaskId = ActionParameters.Key<Long>("task_id")
@@ -16,7 +21,12 @@ object WidgetKeys {
 class CycleStatusAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[WidgetKeys.TaskId] ?: return
-        context.container.repository.cycle(id, force = true)
+        if (context.container.repository.cycle(id, force = true) == CycleResult.Blocked) {
+            // The main task comes last: say so instead of silently doing nothing.
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, R.string.subtasks_first, Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 }
 

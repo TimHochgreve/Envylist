@@ -16,12 +16,81 @@ class EnvyEngineTest {
         status: TaskStatus = TaskStatus.OPEN,
         position: Int = id.toInt(),
         kind: TaskKind = TaskKind.TASK,
+        parentId: Long? = null,
     ) =
         TaskItem(
             id = id, listId = 1, title = "t$id", color = 0, status = status, position = position,
             envy = envy, level = EnvyEngine.level(envy, settings), archivePending = false, completedAt = null,
-            thresholds = settings.average, kind = kind,
+            thresholds = settings.average, kind = kind, parentId = parentId,
         )
+
+    // --- subtasks ---
+
+    @Test
+    fun closedSubtasksCalmTheirGroupByTwoAndMakeTheOthersJealous() {
+        // task 1 has subtasks 11 and 12; task 2 is another task
+        val completions = listOf(
+            Completion(taskId = 5, timestamp = 10),                 // some other task: +1 for 1 and 2
+            Completion(taskId = 6, timestamp = 20),                 // +1 → 1 is at 2
+            Completion(taskId = 7, timestamp = 30),                 // +1 → 3
+            Completion(taskId = 11, timestamp = 40, groupId = 1),   // own subtask: 1 calms to 1, 2 gets +1
+            Completion(taskId = 12, timestamp = 50, groupId = 1),   // own subtask: never below 0
+            Completion(taskId = 8, timestamp = 60),                 // +1
+        )
+        assertEquals(1, EnvyEngine.envyOf(1, TaskStatus.OPEN, baseline = 0, completions = completions))
+        assertEquals(6, EnvyEngine.envyOf(2, TaskStatus.OPEN, baseline = 0, completions = completions))
+        // closing the main task itself counts for the others only
+        val withMain = completions + Completion(taskId = 1, timestamp = 70)
+        assertEquals(1, EnvyEngine.envyOf(1, TaskStatus.OPEN, baseline = 0, completions = withMain))
+        assertEquals(7, EnvyEngine.envyOf(2, TaskStatus.OPEN, baseline = 0, completions = withMain))
+    }
+
+    @Test
+    fun aSubtaskIsWorthWhatItsGroupIsWorth() {
+        // the group (task 1) got angry from 15 other completions, then a subtask is finished
+        val completions = (1..15).map { Completion(taskId = 100L + it, timestamp = it.toLong()) }
+        val xp = EnvyEngine.xpForClosing(1, TaskKind.TASK, 0, completedAt = 20, completions = completions, settings = settings)
+        assertEquals(EnvyEngine.xpFor(EnvyEngine.level(15, settings, EnvyEngine.thresholdsFor(1, 0, settings))), xp)
+        assertTrue(xp > EnvyEngine.xpFor(EnvyLevel.CALM))
+    }
+
+    @Test
+    fun theMainTaskIsTickedOffLast() {
+        val main = item(1, 0, TaskStatus.IN_PROGRESS)
+        val open = listOf(main, item(11, 0, parentId = 1), item(12, 0, TaskStatus.DONE, parentId = 1))
+        assertTrue(EnvyEngine.blockedBySubtasks(main, open))
+        val allDone = listOf(main, item(11, 0, TaskStatus.DONE, parentId = 1), item(12, 0, TaskStatus.DONE, parentId = 1))
+        assertFalse(EnvyEngine.blockedBySubtasks(main, allDone))
+        // starting it is always fine, and tasks without subtasks are never blocked
+        assertFalse(EnvyEngine.blockedBySubtasks(item(1, 0), open))
+        assertFalse(EnvyEngine.blockedBySubtasks(item(2, 0, TaskStatus.IN_PROGRESS), open))
+    }
+
+    @Test
+    fun subtasksFollowTheirTaskAndOnlyGroupsMove() {
+        val tasks = listOf(
+            item(2, 3, position = 1),
+            item(11, 0, parentId = 1, position = 1),
+            item(1, 9, position = 0),
+            item(10, 0, parentId = 1, position = 0),
+        )
+        val order = EnvyEngine.grouped(tasks, { it.id }, { it.parentId }, { it.position }).map { it.id }
+        assertEquals(listOf(1L, 10L, 11L, 2L), order)
+        // sorting and climbing only ever deal with whole groups
+        assertEquals(listOf(1L, 2L), EnvyEngine.sortByEnvy(tasks))
+        assertEquals(listOf(5L, 7L), EnvyEngine.grouped(listOf(item(7, 0, parentId = 99, position = 1), item(5, 0, parentId = 99, position = 0)), { it.id }, { it.parentId }, { it.position }).map { it.id })
+    }
+
+    @Test
+    fun subtasksBelongToTheirGroupWhenOthersObject() {
+        val angry = item(2, 25)
+        // starting a subtask of a calm task: the angry one complains about the group
+        val calmGroup = listOf(item(1, 0), item(11, 0, parentId = 1), angry)
+        assertEquals(2L, EnvyEngine.objector(11, calmGroup, settings, chance = 1.0)?.id)
+        // a subtask of the objecting task itself: that's exactly what it wanted
+        val ownGroup = listOf(item(1, 0), angry, item(21, 0, parentId = 2))
+        assertNull(EnvyEngine.objector(21, ownGroup, settings, chance = 1.0))
+    }
 
     @Test
     fun envyCountsOnlyOtherCompletionsAfterBaseline() {

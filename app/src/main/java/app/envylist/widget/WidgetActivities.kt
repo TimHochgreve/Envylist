@@ -113,10 +113,13 @@ class TaskActionsActivity : ComponentActivity() {
                     task = repo.task(taskId)
                     if (task == null) finish()
                 }
+                val subtasks by remember(taskId) { repo.observeSubtasks(taskId) }.collectAsState(initial = emptyList())
                 DialogScaffold(onDismiss = ::finish) {
                     task?.let { t ->
                         TaskEditorContent(
                             task = t,
+                            subtasks = subtasks,
+                            onAddSubtask = { title -> appLaunch { repo.addSubtask(t.id, title) } },
                             onSave = { title, color -> appLaunch { repo.editTask(t.id, title, color) } },
                             onMoveTop = { appLaunch { repo.moveToTop(t.id) }; finish() },
                             onMove = { delta -> appLaunch { repo.moveBy(t.id, delta) } },

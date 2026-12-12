@@ -133,6 +133,7 @@ fun SymbolHelpContent(settings: EnvySettings, onClose: () -> Unit) {
         HelpRow(R.drawable.ic_reset, MaterialTheme.colorScheme.onSurfaceVariant, R.string.help_reset)
         HelpRow(R.drawable.ic_checkbox_empty, MaterialTheme.colorScheme.onSurface, R.string.help_close)
         HelpRow(R.drawable.ic_more, MaterialTheme.colorScheme.onSurfaceVariant, R.string.help_more)
+        EmojiHelpRow("↳", R.string.help_subtasks)
         HelpRow(R.drawable.ic_drag, MaterialTheme.colorScheme.onSurfaceVariant, R.string.help_drag)
         HelpRow(R.drawable.ic_archive, MaterialTheme.colorScheme.onSurfaceVariant, R.string.help_archive)
         if (settings.levels) {

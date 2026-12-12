@@ -98,12 +98,21 @@ fun ArchiveScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 ),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                items(archived, key = { it.id }) { task ->
-                    ArchivedRow(
-                        task = task,
-                        onRestore = { viewModel.restore(task.id) },
-                        onDelete = { confirmDelete = task },
-                    )
+                // Newest first; a group's subtasks right under it. A group is restored or deleted as a whole.
+                val topIds = archived.filter { it.parentId == null }.map { it.id }.toSet()
+                val groups = archived.filter { it.parentId == null || it.parentId !in topIds }
+                val children = archived.filter { it.parentId in topIds }.groupBy { it.parentId }
+                items(groups, key = { it.id }) { task ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ArchivedRow(
+                            task = task,
+                            onRestore = { viewModel.restore(task.id) },
+                            onDelete = { confirmDelete = task },
+                        )
+                        children[task.id].orEmpty().sortedBy { it.position }.forEach { sub ->
+                            ArchivedRow(task = sub, subtask = true, modifier = Modifier.padding(start = 26.dp))
+                        }
+                    }
                 }
             }
         }
@@ -138,25 +147,31 @@ fun ArchiveScreen(viewModel: MainViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ArchivedRow(task: TaskEntity, onRestore: () -> Unit, onDelete: () -> Unit) {
+private fun ArchivedRow(
+    task: TaskEntity,
+    onRestore: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+    subtask: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
-    val closed = task.archivedAt?.let {
+    val closed = task.archivedAt?.takeIf { !subtask }?.let {
         DateUtils.getRelativeDateTimeString(context, it, DateUtils.MINUTE_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, 0).toString()
     }
     val isBreak = task.kind == TaskKind.REWARD
     val tint = if (isBreak) BreakGreen else Color(task.color)
-    Surface(color = tint.copy(alpha = if (isBreak) 0.18f else 0.12f), shape = RoundedCornerShape(16.dp)) {
+    Surface(color = tint.copy(alpha = if (isBreak) 0.18f else 0.12f), shape = RoundedCornerShape(if (subtask) 13.dp else 16.dp), modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 14.dp)) {
             if (isBreak) {
                 Text("🌿", fontSize = 14.sp)
             } else {
-                Box(Modifier.size(14.dp).clip(CircleShape).background(tint))
+                Box(Modifier.size(if (subtask) 10.dp else 14.dp).clip(CircleShape).background(tint))
             }
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+            Column(Modifier.weight(1f).padding(vertical = if (subtask) 8.dp else 10.dp, horizontal = 0.dp).padding(end = if (onRestore == null) 14.dp else 0.dp)) {
                 Text(
                     task.title,
-                    style = MaterialTheme.typography.bodyLarge.copy(
+                    style = (if (subtask) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge).copy(
                         textDecoration = if (isBreak) TextDecoration.None else TextDecoration.LineThrough,
                     ),
                 )
@@ -168,15 +183,19 @@ private fun ArchivedRow(task: TaskEntity, onRestore: () -> Unit, onDelete: () ->
                     )
                 }
             }
-            IconButton(onClick = onRestore) {
-                Icon(painterResource(R.drawable.ic_restore), contentDescription = stringResource(R.string.restore))
+            if (onRestore != null) {
+                IconButton(onClick = onRestore) {
+                    Icon(painterResource(R.drawable.ic_restore), contentDescription = stringResource(R.string.restore))
+                }
             }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    painterResource(R.drawable.ic_delete),
-                    contentDescription = stringResource(R.string.delete),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (onDelete != null) {
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        painterResource(R.drawable.ic_delete),
+                        contentDescription = stringResource(R.string.delete),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

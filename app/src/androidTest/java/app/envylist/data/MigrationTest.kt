@@ -145,4 +145,39 @@ class MigrationTest {
             room.close()
         }
     }
+
+    @Test
+    fun version4KeepsEverythingAndAllTasksStayTopLevel() {
+        createVersion(4) {
+            execSQL("INSERT INTO lists (id, name, color, position, createdAt) VALUES (1, 'Haushalt', 0, 0, 0)")
+            execSQL(
+                "INSERT INTO tasks (id, listId, title, note, color, status, position, createdAt, envyBaseline, " +
+                    "completedAt, archivePendingAt, archivedAt, kind) VALUES " +
+                    "(1, 1, 'Keller', NULL, 0, 'IN_PROGRESS', 0, 10, 10, NULL, NULL, NULL, 'TASK'), " +
+                    "(2, 1, 'Eis', NULL, 0, 'OPEN', 1, 10, 10, NULL, NULL, NULL, 'REWARD')",
+            )
+            execSQL("INSERT INTO completions (id, taskId, listId, timestamp, kind, xp) VALUES (1, 5, 1, 1, 'TASK', 14)")
+            execSQL("INSERT INTO quests (id, listId, day, taskId) VALUES (1, 1, 20000, 1)")
+        }
+        val room = AppDatabase.builder(app, name).build()
+        try {
+            runBlocking {
+                val dao = room.taskDao()
+                val active = dao.active(1)
+                assertEquals(listOf("Keller", "Eis"), active.map { it.title })
+                assertEquals(listOf(null, null), active.map { it.parentId })
+                assertEquals(TaskStatus.IN_PROGRESS, active.first().status)
+                assertEquals(14, dao.totalXp())
+                assertEquals(null, dao.completions(1).single().groupId)
+                assertEquals(1L, dao.questOn(1, 20_000))
+                // subtasks work on the migrated data
+                dao.insertTask(
+                    TaskEntity(listId = 1, title = "Regal", color = 0, position = 0, createdAt = 20, envyBaseline = 20, parentId = 1),
+                )
+                assertEquals(listOf("Regal"), dao.subtasks(1).map { it.title })
+            }
+        } finally {
+            room.close()
+        }
+    }
 }

@@ -78,6 +78,8 @@ fun TaskRow(
     kicked: Boolean = false,
     /** Today's daily quest: glowing frame in the XP colours and a "2× XP" tag. */
     quest: Boolean = false,
+    /** For a task with subtasks: how many of them are done, out of how many. */
+    subtaskProgress: Pair<Int, Int>? = null,
 ) {
     val done = task.status == TaskStatus.DONE
     // A long-jealous task shoving itself to the top: puff up and wiggle.
@@ -110,6 +112,7 @@ fun TaskRow(
         targetValue = when {
             task.isReward -> lerp(MaterialTheme.colorScheme.surfaceContainerHigh, BreakGreen, 0.30f)
             done -> MaterialTheme.colorScheme.surfaceContainerLow
+            task.isSubtask -> MaterialTheme.colorScheme.surfaceContainer
             urgency != null -> lerp(MaterialTheme.colorScheme.surfaceContainerHigh, Color(urgency), 0.30f)
             else -> MaterialTheme.colorScheme.surfaceContainerHigh
         },
@@ -136,13 +139,13 @@ fun TaskRow(
     ) {
     Surface(
         color = background,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(if (task.isSubtask) 13.dp else 16.dp),
         border = if (quest) BorderStroke(2.5.dp, questBrush(questPulse)) else null,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 2.dp)) {
             Box(
-                modifier = Modifier.size(width = 40.dp, height = 52.dp).clickable(onClick = onDot),
+                modifier = Modifier.size(width = 40.dp, height = if (task.isSubtask) 44.dp else 52.dp).clickable(onClick = onDot),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -156,7 +159,7 @@ fun TaskRow(
                 modifier = Modifier
                     .weight(1f)
                     .combinedClickable(onClick = onTap, onLongClick = onLongPress)
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = if (task.isSubtask) 7.dp else 10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (task.isReward) BreakIcon() else StatusIcon(task)
@@ -165,7 +168,7 @@ fun TaskRow(
                         text = task.title,
                         maxLines = 6,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyLarge.copy(
+                        style = (if (task.isSubtask) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge).copy(
                             fontWeight = if (task.status == TaskStatus.IN_PROGRESS) FontWeight.Bold else FontWeight.Normal,
                             textDecoration = if (done && !task.isReward) TextDecoration.LineThrough else TextDecoration.None,
                         ),
@@ -182,6 +185,14 @@ fun TaskRow(
                     )
                 }
             }
+            if (subtaskProgress != null) {
+                Text(
+                    stringResource(R.string.progress, subtaskProgress.first, subtaskProgress.second),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
             if (task.level != EnvyLevel.CALM && !task.isReward) EnvyBadge(task, onClick = onEnvyInfo)
             if (done && !task.isReward) {
                 IconButton(onClick = onReset) {
@@ -192,20 +203,34 @@ fun TaskRow(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                IconButton(onClick = onToggleClose) {
+                if (task.closed) {
+                    // A closed subtask: ticked off for good, it waits for its group.
                     Icon(
-                        painterResource(if (task.archivePending) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_empty),
-                        contentDescription = stringResource(R.string.cd_close_task),
-                        tint = if (task.archivePending) DoneGreen else MaterialTheme.colorScheme.onSurface,
+                        painterResource(R.drawable.ic_checkbox_checked),
+                        contentDescription = stringResource(R.string.cd_subtask_closed),
+                        tint = DoneGreen,
+                        modifier = Modifier.padding(12.dp),
                     )
+                } else {
+                    IconButton(onClick = onToggleClose) {
+                        Icon(
+                            painterResource(if (task.archivePending) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_empty),
+                            contentDescription = stringResource(R.string.cd_close_task),
+                            tint = if (task.archivePending) DoneGreen else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
-            Icon(
-                painterResource(R.drawable.ic_drag),
-                contentDescription = stringResource(R.string.cd_drag),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = dragHandle.padding(10.dp).size(20.dp),
-            )
+            if (task.isSubtask) {
+                Spacer(Modifier.width(8.dp)) // subtasks move with their group (reorder them in the editor)
+            } else {
+                Icon(
+                    painterResource(R.drawable.ic_drag),
+                    contentDescription = stringResource(R.string.cd_drag),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = dragHandle.padding(10.dp).size(20.dp),
+                )
+            }
         }
     }
     if (quest) QuestBadge(Modifier.align(Alignment.TopEnd).offset(x = (-20).dp, y = (-9).dp))

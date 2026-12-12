@@ -46,12 +46,28 @@ data class TaskItem(
     /** This task's own schedule: when it reaches which level. */
     val thresholds: Thresholds,
     val kind: TaskKind = TaskKind.TASK,
+    /** Set for a subtask: the task it belongs to. Subtasks have no envy of their own, the group shares one. */
+    val parentId: Long? = null,
+    /** A subtask that was closed (counted) but stays visible, ticked off, until its group is done. */
+    val closed: Boolean = false,
 ) {
     val isReward: Boolean get() = kind == TaskKind.REWARD
+    val isSubtask: Boolean get() = parentId != null
+
+    /** The task whose envy counts for this one: its parent for a subtask, itself otherwise. */
+    val groupId: Long get() = parentId ?: id
 }
 
-/** A closed task (makes the others jealous) or an enjoyed break (calms them). */
-data class Completion(val taskId: Long, val timestamp: Long, val kind: TaskKind = TaskKind.TASK)
+/**
+ * A closed task (makes the others jealous) or an enjoyed break (calms them).
+ * [groupId] is set for a closed subtask: its own group calms down instead of getting jealous.
+ */
+data class Completion(
+    val taskId: Long,
+    val timestamp: Long,
+    val kind: TaskKind = TaskKind.TASK,
+    val groupId: Long? = null,
+)
 
 /** On [day] (epoch day, local time) task [taskId] was a list's daily quest. */
 data class QuestRecord(val day: Long, val taskId: Long)

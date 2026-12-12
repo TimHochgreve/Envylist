@@ -13,13 +13,15 @@ import androidx.sqlite.execSQL
 
 @Database(
     entities = [TaskListEntity::class, TaskEntity::class, CompletionEntity::class, QuestEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         // 1.3: breaks (kind) and XP. Never drop user data: only columns are added.
         AutoMigration(from = 1, to = 2, spec = AppDatabase.AddLevels::class),
         // 1.4: daily quests – a new table, nothing else changes.
         AutoMigration(from = 3, to = 4),
+        // 1.5: subtasks – new empty columns only (parentId, closedAt, groupId); everything existing stays top-level.
+        AutoMigration(from = 4, to = 5),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {

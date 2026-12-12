@@ -109,10 +109,16 @@ class MainViewModel(
 
     fun addTask(title: String) = launch { _selected.value?.let { repo.addTask(it, title) } }
 
-    fun cycle(taskId: Long) = launch {
-        val result = repo.cycle(taskId)
-        if (result is CycleResult.Objection) _objection.value = result
+    fun cycle(taskId: Long, onBlocked: () -> Unit = {}) = launch {
+        when (val result = repo.cycle(taskId)) {
+            is CycleResult.Objection -> _objection.value = result
+            CycleResult.Blocked -> onBlocked()
+            else -> Unit
+        }
     }
+
+    fun addSubtask(parentId: Long, title: String) = launch { repo.addSubtask(parentId, title) }
+    fun observeSubtasks(parentId: Long) = repo.observeSubtasks(parentId)
 
     /** "Fine, you first": the jealous task moves to the top, nothing gets finished. */
     fun yieldToObjector() = launch {
@@ -125,7 +131,7 @@ class MainViewModel(
     fun proceedAnyway() = launch {
         val o = _objection.value ?: return@launch
         _objection.value = null
-        repo.cycle(o.task.id, force = true)
+        repo.cycle(o.task.id, force = true) // only starts the task: never blocked
     }
 
     fun dismissObjection() {

@@ -64,8 +64,30 @@ interface TaskDao {
     @Query("DELETE FROM tasks WHERE listId = :listId AND archivedAt IS NOT NULL")
     suspend fun clearArchive(listId: Long)
 
-    @Query("SELECT COALESCE(MAX(position), -1) FROM tasks WHERE listId = :listId AND archivedAt IS NULL")
+    /** Highest position among the list's top-level tasks (subtasks count among their siblings). */
+    @Query("SELECT COALESCE(MAX(position), -1) FROM tasks WHERE listId = :listId AND archivedAt IS NULL AND parentId IS NULL")
     suspend fun maxPosition(listId: Long): Int
+
+    // --- subtasks ---
+
+    @Query("SELECT * FROM tasks WHERE parentId = :parentId AND archivedAt IS NULL ORDER BY position, id")
+    suspend fun subtasks(parentId: Long): List<TaskEntity>
+
+    @Query("SELECT * FROM tasks WHERE parentId = :parentId AND archivedAt IS NULL ORDER BY position, id")
+    fun observeSubtasks(parentId: Long): Flow<List<TaskEntity>>
+
+    @Query("SELECT COALESCE(MAX(position), -1) FROM tasks WHERE parentId = :parentId AND archivedAt IS NULL")
+    suspend fun maxSubPosition(parentId: Long): Int
+
+    /** A group is archived as a whole. */
+    @Query("UPDATE tasks SET archivedAt = :now, archivePendingAt = NULL WHERE parentId IN (:parentIds) AND archivedAt IS NULL")
+    suspend fun archiveSubtasksOf(parentIds: List<Long>, now: Long)
+
+    @Query("UPDATE tasks SET archivedAt = NULL, archivePendingAt = NULL WHERE parentId = :parentId")
+    suspend fun restoreSubtasksOf(parentId: Long)
+
+    @Query("DELETE FROM tasks WHERE parentId = :parentId")
+    suspend fun deleteSubtasksOf(parentId: Long)
 
     @Query("SELECT * FROM tasks WHERE archivePendingAt IS NOT NULL AND archivePendingAt <= :cutoff")
     suspend fun pendingBefore(cutoff: Long): List<TaskEntity>

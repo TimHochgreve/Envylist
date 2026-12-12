@@ -16,9 +16,14 @@ object EnvyEngine {
     /** Resetting a task completed less than this long ago counts as "undo" rather than "do it again". */
     const val UNDO_WINDOW_MS: Long = 10 * 60 * 1000L
 
+    /** A closed subtask calms its own group by this many points. */
+    const val SUBTASK_CALM = 2
+
     /**
      * Every closed task of the list adds a point, every enjoyed break takes one away again
      * (never below zero, so calm can't be saved up). Breaks themselves are never jealous.
+     * A task with subtasks is one group with one envy: its own closed subtasks calm it
+     * by [SUBTASK_CALM] instead of making it jealous (for everybody else they count as usual).
      */
     fun envyOf(
         taskId: Long,
@@ -31,7 +36,13 @@ object EnvyEngine {
         return completions
             .filter { it.taskId != taskId && it.timestamp > baseline }
             .sortedBy { it.timestamp }
-            .fold(0) { envy, c -> if (c.kind == TaskKind.REWARD) (envy - 1).coerceAtLeast(0) else envy + 1 }
+            .fold(0) { envy, c ->
+                when {
+                    c.kind == TaskKind.REWARD -> (envy - 1).coerceAtLeast(0)
+                    c.groupId == taskId -> (envy - SUBTASK_CALM).coerceAtLeast(0)
+                    else -> envy + 1
+                }
+            }
     }
 
     // --- levels & XP ---
@@ -185,11 +196,15 @@ object EnvyEngine {
         chance: Double = OBJECTION_CHANCE,
     ): TaskItem? {
         if (!settings.enabled) return null
-        // Finishing a task that is itself at objection level is always fine: nobody complains.
+        // Working on a task that is itself at objection level is always fine: nobody complains.
+        // A subtask belongs to its group, so what counts is the group's envy.
         val self = tasks.firstOrNull { it.id == taskId }
-        if (self != null && (self.level == EnvyLevel.OBJECTION || self.isReward)) return null // breaks are always fine
+        val group = self?.parentId?.let { p -> tasks.firstOrNull { it.id == p } } ?: self
+        if (self != null && self.isReward) return null // breaks are always fine
+        if (group != null && group.level == EnvyLevel.OBJECTION) return null
+        val groupId = group?.id ?: taskId
         val candidate = tasks
-            .filter { it.id != taskId && !it.isReward && it.status != TaskStatus.DONE && it.level == EnvyLevel.OBJECTION }
+            .filter { it.id != groupId && !it.isSubtask && !it.isReward && it.status != TaskStatus.DONE && it.level == EnvyLevel.OBJECTION }
             .sortedWith(compareByDescending<TaskItem> { it.envy }.thenBy { it.position })
             .firstOrNull() ?: return null
         return if (speaksUp(candidate, taskId, chance)) candidate else null
@@ -229,8 +244,9 @@ object EnvyEngine {
      * (every [KICK_EVERY] points beyond the threshold) shoves itself to the top, unless it is already there.
      * Several tasks may be closed at once, so envy can jump over a kick point; crossing it counts.
      */
-    fun kicker(envyBefore: Map<Long, Int>, tasks: List<TaskItem>, settings: EnvySettings): TaskItem? {
+    fun kicker(envyBefore: Map<Long, Int>, all: List<TaskItem>, settings: EnvySettings): TaskItem? {
         if (!settings.enabled) return null
+        val tasks = all.filter { !it.isSubtask } // subtasks always travel with their group
         val candidate = tasks
             .filter { it.status != TaskStatus.DONE && !it.isReward }
             .filter { kickStep(it.envy, it.thresholds.objection) > kickStep(envyBefore[it.id] ?: it.envy, it.thresholds.objection) }
@@ -257,14 +273,16 @@ object EnvyEngine {
      * every jealous task rolls the dice once per new envy point and, with a small chance that grows with
      * its level, climbs **one** place (never past a more jealous unfinished task). A task passing a kick
      * point goes straight to the top instead. Returns null when nothing moves.
+     * Only top-level tasks move (and are in the order); subtasks stay with their group.
      */
     fun afterClosing(
         envyBefore: Map<Long, Int>,
-        tasks: List<TaskItem>,
+        all: List<TaskItem>,
         settings: EnvySettings,
         random: Random,
     ): Rearrangement? {
         if (!settings.enabled) return null
+        val tasks = all.filter { !it.isSubtask }
         val kicked = kicker(envyBefore, tasks, settings)
         val order = tasks.sortedBy { it.position }.toMutableList()
         val climbed = mutableSetOf<Long>()
@@ -285,6 +303,25 @@ object EnvyEngine {
         var ids = order.map { it.id }
         if (kicked != null) ids = moveToTop(ids, kicked.id)
         return if (kicked == null && climbed.isEmpty()) null else Rearrangement(ids, kicked?.id, climbed)
+    }
+
+    // --- subtasks ---
+
+    /** A task with subtasks can only be finished once all of them are done. */
+    fun blockedBySubtasks(task: TaskItem, tasks: List<TaskItem>): Boolean =
+        !task.isSubtask && nextStatus(task.status) == TaskStatus.DONE &&
+            tasks.any { it.parentId == task.id && it.status != TaskStatus.DONE }
+
+    /**
+     * Display order: top-level tasks by position, each directly followed by its subtasks (by position).
+     * A subtask whose parent is not in the list (should not happen) is shown at the end rather than lost.
+     */
+    fun <T> grouped(items: List<T>, id: (T) -> Long, parent: (T) -> Long?, position: (T) -> Int): List<T> {
+        val top = items.filter { parent(it) == null }.sortedBy(position)
+        val children = items.filter { parent(it) != null }.groupBy { parent(it)!! }
+        val topIds = top.map(id).toSet()
+        val orphans = children.filterKeys { it !in topIds }.values.flatten().sortedBy(position)
+        return top.flatMap { t -> listOf(t) + children[id(t)].orEmpty().sortedBy(position) } + orphans
     }
 
     fun isUndo(completedAt: Long?, now: Long): Boolean =
@@ -312,7 +349,7 @@ object EnvyEngine {
 
     /** Breaks on top, then unfinished tasks by envy (most jealous first), finished tasks keep their order at the bottom. */
     fun sortByEnvy(tasks: List<TaskItem>): List<Long> {
-        val (done, open) = tasks.sortedBy { it.position }.partition { it.status == TaskStatus.DONE }
+        val (done, open) = tasks.filter { !it.isSubtask }.sortedBy { it.position }.partition { it.status == TaskStatus.DONE }
         val (breaks, work) = open.partition { it.isReward }
         return breaks.map { it.id } + work.sortedByDescending { it.envy }.map { it.id } + done.map { it.id }
     }

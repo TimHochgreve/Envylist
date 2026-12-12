@@ -80,6 +80,7 @@ import app.envylist.data.TaskEntity
 import app.envylist.data.TaskListEntity
 import app.envylist.domain.EnvyVoice
 import app.envylist.domain.TaskItem
+import app.envylist.domain.TaskStatus
 import app.envylist.domain.EnvySettings
 import app.envylist.ui.components.DialogCard
 import app.envylist.ui.components.CelebrationContent
@@ -133,7 +134,7 @@ fun BoardScreen(viewModel: MainViewModel, onOpenArchive: () -> Unit, onOpenSetti
                             modifier = Modifier.weight(1f),
                         )
                         val b = board
-                        if (b != null && b.doneCount > 0) {
+                        if (b != null && b.closableCount > 0) {
                             IconButton(onClick = viewModel::closeAllDone) {
                                 Icon(
                                     painterResource(if (b.anyPending) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_empty),
@@ -284,7 +285,12 @@ private fun TaskList(
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    val tasks = board?.tasks.orEmpty()
+    // One item per group: a task together with its subtasks, so dragging it takes them along.
+    val all = board?.tasks.orEmpty()
+    val tasks = remember(all) {
+        val topIds = all.filter { !it.isSubtask }.map { it.id }.toSet()
+        all.filter { !it.isSubtask || it.parentId !in topIds }
+    }
 
     // Local copy only while dragging, so the list follows the finger before the database catches up.
     // Otherwise always show the real data (no "all done" flash while loading).
@@ -346,44 +352,62 @@ private fun TaskList(
         items(shown, key = { it.id }) { task ->
             ReorderableItem(reorderState, key = task.id) { isDragging ->
                 val elevation by animateDpAsState(if (isDragging) 10.dp else 0.dp, label = "dragElevation")
-                TaskRow(
-                    task = task,
-                    speech = if (kickedId == task.id) EnvyVoice.kick(context, task) else speechOf(context, task),
-                    kicked = kickedId == task.id,
-                    quest = board?.questTaskId == task.id,
+                @Composable
+                fun row(item: TaskItem, modifier: Modifier, progress: Pair<Int, Int>?, handle: Modifier) = TaskRow(
+                    task = item,
+                    speech = if (kickedId == item.id) EnvyVoice.kick(context, item) else speechOf(context, item),
+                    kicked = kickedId == item.id,
+                    quest = board?.questTaskId == item.id,
+                    subtaskProgress = progress,
                     onTap = {
                         haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        viewModel.cycle(task.id)
+                        viewModel.cycle(item.id, onBlocked = {
+                            Toast.makeText(context, R.string.subtasks_first, Toast.LENGTH_SHORT).show()
+                        })
                         // Enjoying a break: the others calm down and say so.
-                        if (task.isReward && !task.archivePending) {
+                        if (item.isReward && !item.archivePending) {
                             Toast.makeText(context, EnvyVoice.calm(context), Toast.LENGTH_SHORT).show()
                         }
                     },
                     onLongPress = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        viewModel.reset(task.id)
+                        viewModel.reset(item.id)
                     },
-                    onDot = { onEdit(task.id) },
-                    onEnvyInfo = { onEnvyInfo(task) },
-                    onReset = { viewModel.reset(task.id) },
+                    onDot = { onEdit(item.id) },
+                    onEnvyInfo = { onEnvyInfo(item) },
+                    onReset = { viewModel.reset(item.id) },
                     onToggleClose = {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        viewModel.toggleClose(task.id)
+                        viewModel.toggleClose(item.id)
                     },
-                    dragHandle = Modifier.draggableHandle(
-                        onDragStarted = {
-                            local = tasks
-                            dragging = true
-                            haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                        },
-                        onDragStopped = {
-                            settling = local.map { it.id } != tasks.map { it.id }
-                            dragging = false
-                            viewModel.reorder(local.map { it.id })
-                        },
-                    ),
-                    modifier = Modifier.shadow(elevation, MaterialTheme.shapes.large),
+                    dragHandle = handle,
+                    modifier = modifier,
                 )
+                val subtasks = board?.subtasksOf(task.id).orEmpty()
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.shadow(elevation, MaterialTheme.shapes.large),
+                ) {
+                    row(
+                        task,
+                        Modifier,
+                        subtasks.takeIf { it.isNotEmpty() }?.let { s -> s.count { it.status == TaskStatus.DONE } to s.size },
+                        Modifier.draggableHandle(
+                            onDragStarted = {
+                                local = tasks
+                                dragging = true
+                                haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                            },
+                            onDragStopped = {
+                                settling = local.map { it.id } != tasks.map { it.id }
+                                dragging = false
+                                viewModel.reorder(local.map { it.id })
+                            },
+                        ),
+                    )
+                    // Subtasks sit slightly indented under their task.
+                    subtasks.forEach { sub -> row(sub, Modifier.padding(start = 26.dp), null, Modifier) }
+                }
             }
         }
     }
@@ -585,10 +609,13 @@ private fun TaskEditorDialog(viewModel: MainViewModel, taskId: Long, onDismiss: 
         if (task == null) onDismiss()
     }
     val t = task ?: return
+    val subtasks by remember(t.id) { viewModel.observeSubtasks(t.id) }.collectAsStateWithLifecycle(emptyList())
     Dialog(onDismissRequest = onDismiss) {
         DialogCard {
             TaskEditorContent(
                 task = t,
+                subtasks = subtasks,
+                onAddSubtask = { viewModel.addSubtask(t.id, it) },
                 onSave = { title, color -> viewModel.editTask(t.id, title, color) },
                 onMoveTop = { viewModel.moveToTop(t.id); onDismiss() },
                 onMove = { delta -> viewModel.moveBy(t.id, delta) },

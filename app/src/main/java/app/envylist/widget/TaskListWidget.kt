@@ -199,7 +199,7 @@ private fun Header(board: Board, listId: Long, appWidgetId: Int) {
             R.drawable.ic_swap, R.string.cd_switch_list,
             actionStartActivity(WidgetIntents.configure(context, appWidgetId)),
         )
-        if (board.doneCount > 0) {
+        if (board.closableCount > 0) {
             HeaderIcon(
                 if (board.anyPending) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_empty,
                 R.string.close_all_done,
@@ -381,6 +381,7 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
         task.archivePending -> color(GLOW_GREEN, 0.45f)
         task.isReward -> color(TaskRepository.BREAK_GREEN, 0.30f)
         done -> GlanceTheme.colors.surface
+        task.isSubtask -> GlanceTheme.colors.surfaceVariant
         urgency != null -> color(urgency, 0.30f)
         else -> GlanceTheme.colors.secondaryContainer
     }
@@ -403,7 +404,14 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
     } else {
         GlanceModifier.fillMaxWidth()
     }
-    Box(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp)) {
+    // Subtasks sit slightly indented under their task.
+    val outer = if (task.isSubtask) {
+        GlanceModifier.fillMaxWidth().padding(start = 22.dp, top = 1.dp, bottom = 2.dp)
+    } else {
+        GlanceModifier.fillMaxWidth().padding(vertical = 3.dp)
+    }
+    val subtasks = if (task.isSubtask) emptyList() else board.subtasksOf(task.id)
+    Box(outer) {
       // room above the frame for the "2× XP" tag, which then sits on its top edge
       Column(if (quest) GlanceModifier.fillMaxWidth().padding(top = 7.dp) else GlanceModifier.fillMaxWidth()) {
       Column(frame) {
@@ -414,7 +422,7 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
         ) {
             // ⋮ → actions (move to top, edit, reset, delete)
             Box(
-                modifier = GlanceModifier.size(width = 30.dp, height = 44.dp)
+                modifier = GlanceModifier.size(width = 30.dp, height = if (task.isSubtask) 38.dp else 44.dp)
                     .clickable(placeAction ?: actionStartActivity(WidgetIntents.taskActions(context, task.id))),
                 contentAlignment = Alignment.Center,
             ) {
@@ -441,7 +449,7 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
                         maxLines = 4,
                         style = TextStyle(
                             color = if (struck) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface,
-                            fontSize = 15.sp,
+                            fontSize = if (task.isSubtask) 14.sp else 15.sp,
                             fontWeight = if (task.status == TaskStatus.IN_PROGRESS) FontWeight.Bold else FontWeight.Normal,
                             textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
                         ),
@@ -462,6 +470,14 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
                 }
             }
 
+            if (subtasks.isNotEmpty()) {
+                Text(
+                    text = context.getString(R.string.progress, subtasks.count { it.status == TaskStatus.DONE }, subtasks.size),
+                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+                    modifier = GlanceModifier.padding(horizontal = 4.dp),
+                )
+            }
+
             if (task.level != EnvyLevel.CALM && !task.isReward) {
                 EnvyBadge(task, placeAction ?: actionStartActivity(WidgetIntents.envyInfo(context, task.id)))
             }
@@ -473,11 +489,17 @@ private fun TaskRow(task: TaskItem, board: Board, moving: TaskItem?) {
                     GlanceTheme.colors.onSurfaceVariant,
                     size = 18,
                 )
+                // A closed subtask stays ticked off until its whole group is done.
+                val closeAction = when {
+                    placeAction != null -> placeAction
+                    task.closed -> null
+                    else -> actionRunCallback<ToggleCloseAction>(actionParametersOf(WidgetKeys.TaskId to task.id))
+                }
                 RowIcon(
-                    if (task.archivePending) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_empty,
-                    R.string.cd_close_task,
-                    placeAction ?: actionRunCallback<ToggleCloseAction>(actionParametersOf(WidgetKeys.TaskId to task.id)),
-                    if (task.archivePending) color(GLOW_GREEN) else GlanceTheme.colors.onSurface,
+                    if (task.archivePending || task.closed) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_empty,
+                    if (task.closed) R.string.cd_subtask_closed else R.string.cd_close_task,
+                    closeAction,
+                    if (task.archivePending || task.closed) color(GLOW_GREEN) else GlanceTheme.colors.onSurface,
                     size = 24,
                 )
             }
@@ -535,9 +557,10 @@ private fun EnvyBadge(task: TaskItem, onClick: Action) {
 }
 
 @Composable
-private fun RowIcon(icon: Int, description: Int, action: Action, tint: ColorProvider, size: Int) {
+private fun RowIcon(icon: Int, description: Int, action: Action?, tint: ColorProvider, size: Int) {
     val context = LocalContext.current
-    Box(modifier = GlanceModifier.size(38.dp).clickable(action), contentAlignment = Alignment.Center) {
+    val box = GlanceModifier.size(38.dp)
+    Box(modifier = if (action != null) box.clickable(action) else box, contentAlignment = Alignment.Center) {
         Image(
             provider = ImageProvider(icon),
             contentDescription = context.getString(description),

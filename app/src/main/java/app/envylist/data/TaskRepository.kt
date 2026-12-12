@@ -50,11 +50,19 @@ data class Board(
     /** Today's daily quest of this list (double XP), if there is one. */
     val questTaskId: Long? = null,
 ) {
-    /** Real tasks only: breaks don't count in "3/8" and are not closed with "close all". */
-    val taskCount: Int get() = tasks.count { !it.isReward }
-    val doneCount: Int get() = tasks.count { !it.isReward && it.status == TaskStatus.DONE }
+    /** Real tasks only: breaks don't count in "3/8", and a task with its subtasks counts once. */
+    val taskCount: Int get() = tasks.count { !it.isReward && !it.isSubtask }
+    val doneCount: Int get() = tasks.count { !it.isReward && !it.isSubtask && it.status == TaskStatus.DONE }
+
+    /** Finished but not yet closed (what "close all" ticks), subtasks included. */
+    val closableCount: Int get() = tasks.count { !it.isReward && it.status == TaskStatus.DONE && !it.closed }
     val anyPending: Boolean get() = tasks.any { !it.isReward && it.archivePending }
     fun objectorFor(task: TaskItem): TaskItem? = EnvyEngine.wouldObject(task, tasks, settings)
+
+    fun subtasksOf(taskId: Long): List<TaskItem> = tasks.filter { it.parentId == taskId }
+
+    /** Tapping this task would try to finish it while some of its subtasks are still open. */
+    fun blocked(task: TaskItem): Boolean = EnvyEngine.blockedBySubtasks(task, tasks)
 }
 
 /** A level-up, with the break it brought (null if no break is active). */
@@ -70,6 +78,9 @@ sealed interface CycleResult {
     data object Changed : CycleResult
     data object Unchanged : CycleResult
     data class Objection(val task: TaskItem, val objector: TaskItem) : CycleResult
+
+    /** A task with open subtasks can't be finished yet. */
+    data object Blocked : CycleResult
 }
 
 /**
@@ -185,6 +196,40 @@ class TaskRepository(
             )
         }
 
+    /**
+     * Adds a subtask to [parentId] (also later, to a task that is already in progress). Subtasks are one
+     * level deep: asked to add one to a subtask, it goes to that subtask's parent. A finished task that
+     * gets a new subtask is open work again. Breaks get no subtasks.
+     */
+    suspend fun addSubtask(parentId: Long, title: String): Long? {
+        val clean = title.trim()
+        if (clean.isEmpty()) return null
+        return write {
+            val asked = dao.task(parentId) ?: return@write null
+            val parent = asked.parentId?.let { dao.task(it) } ?: asked
+            if (parent.kind != TaskKind.TASK || parent.archivedAt != null) return@write null
+            val now = clock()
+            db.withTransaction {
+                if (parent.status == TaskStatus.DONE) {
+                    dao.updateTask(parent.copy(status = TaskStatus.IN_PROGRESS, completedAt = null, archivePendingAt = null))
+                }
+                dao.insertTask(
+                    TaskEntity(
+                        listId = parent.listId,
+                        title = clean,
+                        color = parent.color,
+                        position = dao.maxSubPosition(parent.id) + 1,
+                        createdAt = now,
+                        envyBaseline = now,
+                        parentId = parent.id,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun observeSubtasks(parentId: Long): Flow<List<TaskEntity>> = dao.observeSubtasks(parentId)
+
     suspend fun task(taskId: Long): TaskEntity? = dao.task(taskId)
 
     suspend fun editTask(taskId: Long, title: String, color: Int) = write {
@@ -193,7 +238,13 @@ class TaskRepository(
         dao.updateTask(t.copy(title = clean, color = color))
     }
 
-    suspend fun deleteTask(taskId: Long) = write { dao.deleteTask(taskId) }
+    /** Deleting a task takes its subtasks with it. */
+    suspend fun deleteTask(taskId: Long) = write {
+        db.withTransaction {
+            dao.deleteSubtasksOf(taskId)
+            dao.deleteTask(taskId)
+        }
+    }
 
     /**
      * One tap: open → in progress → done. Completing a task while another one objects
@@ -203,6 +254,12 @@ class TaskRepository(
         val task = dao.task(taskId) ?: return CycleResult.Unchanged
         if (task.kind == TaskKind.REWARD) return enjoy(task)
         val next = EnvyEngine.nextStatus(task.status) ?: return CycleResult.Unchanged
+        // The main task is ticked off last: only once all its subtasks are done.
+        if (next == TaskStatus.DONE && task.parentId == null &&
+            dao.subtasks(task.id).any { it.status != TaskStatus.DONE }
+        ) {
+            return CycleResult.Blocked
+        }
         // Jealous tasks complain once: when you *start* another task.
         if (next == TaskStatus.IN_PROGRESS && !force) {
             val board = board(task.listId)
@@ -262,12 +319,25 @@ class TaskRepository(
                 TaskStatus.IN_PROGRESS -> dao.updateTask(t.copy(status = TaskStatus.OPEN))
                 TaskStatus.DONE -> if (EnvyEngine.isUndo(t.completedAt, now)) {
                     t.completedAt?.let { dao.deleteCompletionsSince(t.id, it) }
-                    dao.updateTask(t.copy(status = TaskStatus.OPEN, completedAt = null, archivePendingAt = null))
+                    dao.updateTask(t.copy(status = TaskStatus.OPEN, completedAt = null, archivePendingAt = null, closedAt = null))
                 } else {
                     dao.updateTask(
-                        t.copy(status = TaskStatus.OPEN, completedAt = null, archivePendingAt = null, envyBaseline = now),
+                        t.copy(status = TaskStatus.OPEN, completedAt = null, archivePendingAt = null, closedAt = null, envyBaseline = now),
                     )
+                    // A chore with subtasks starting a fresh round: all its subtasks are open again too.
+                    if (t.parentId == null) {
+                        dao.updateTasks(
+                            dao.subtasks(t.id).map {
+                                it.copy(status = TaskStatus.OPEN, completedAt = null, archivePendingAt = null, closedAt = null)
+                            },
+                        )
+                    }
                 }
+            }
+            // A subtask that is open again means its group isn't finished any more.
+            val parent = t.parentId?.let { dao.task(it) }
+            if (parent != null && parent.status == TaskStatus.DONE && parent.archivedAt == null) {
+                dao.updateTask(parent.copy(status = TaskStatus.IN_PROGRESS, completedAt = null, archivePendingAt = null))
             }
         }
     }
@@ -278,8 +348,15 @@ class TaskRepository(
     suspend fun toggleClose(taskId: Long) {
         write {
             val t = dao.task(taskId) ?: return@write
-            if (t.status != TaskStatus.DONE || t.archivedAt != null) return@write
-            dao.updateTask(t.copy(archivePendingAt = if (t.archivePendingAt == null) clock() else null))
+            if (t.status != TaskStatus.DONE || t.archivedAt != null || t.closedAt != null) return@write
+            val pending = if (t.archivePendingAt == null) clock() else null
+            // Closing the main task closes its finished subtasks along with it (and unticking takes them back).
+            val subtasks = if (t.parentId == null) {
+                dao.subtasks(t.id).filter { it.status == TaskStatus.DONE && it.closedAt == null }
+            } else {
+                emptyList()
+            }
+            dao.updateTasks(listOf(t.copy(archivePendingAt = pending)) + subtasks.map { it.copy(archivePendingAt = pending) })
         }
         scheduleSweep()
     }
@@ -287,7 +364,7 @@ class TaskRepository(
     /** Tick (or untick) "close all finished" for a list. */
     suspend fun toggleCloseAllDone(listId: Long) {
         write {
-            val done = dao.active(listId).filter { it.status == TaskStatus.DONE && it.kind == TaskKind.TASK }
+            val done = dao.active(listId).filter { it.status == TaskStatus.DONE && it.kind == TaskKind.TASK && it.closedAt == null }
             if (done.isEmpty()) return@write
             val undo = done.any { it.archivePendingAt != null }
             val now = clock()
@@ -304,31 +381,49 @@ class TaskRepository(
     suspend fun sweep(): Boolean {
         val outcome: SweepOutcome = write {
             val now = clock()
-            val due = dao.pendingBefore(cutoff = now - CLOSE_GRACE_MS + 250)
-            if (due.isEmpty()) return@write SweepOutcome()
+            val ready = dao.pendingBefore(cutoff = now - CLOSE_GRACE_MS + 250)
+            if (ready.isEmpty()) return@write SweepOutcome()
+            // A group leaves as a whole: finished subtasks that weren't closed yet are counted along with it.
+            val readyIds = ready.map { it.id }.toSet()
+            val stragglers = ready.filter { it.parentId == null }
+                .flatMap { dao.subtasks(it.id) }
+                .filter { it.status == TaskStatus.DONE && it.closedAt == null && it.id !in readyIds }
+            // Subtasks first, so they are counted before their group is archived.
+            val (subtasks, tops) = (ready + stragglers).partition { it.parentId != null }
+            val due = subtasks + tops
             val before = due.map { it.listId }.distinct().associateWith { listId -> board(listId).tasks }
             val s = settings.current()
             val history = due.map { it.listId }.distinct().associateWith { listId ->
-                dao.completions(listId).map { Completion(it.taskId, it.timestamp, it.kind) }
+                dao.completions(listId).map { Completion(it.taskId, it.timestamp, it.kind, it.groupId) }
             }
             val xpBefore = dao.totalXp()
             db.withTransaction {
-                dao.archive(due.map { it.id }, now)
+                val archivedGroups = tops.map { it.id }
+                dao.archive(archivedGroups, now)
                 for (t in due) {
+                    // A closed subtask stays visible, ticked off, until its whole group is archived.
+                    if (t.parentId != null && t.parentId !in archivedGroups) {
+                        dao.updateTask(t.copy(closedAt = now, archivePendingAt = null))
+                    }
                     // Count each round of a chore once (also tasks finished before this rule existed).
                     val counted = t.completedAt != null && dao.completionsSince(t.id, t.completedAt) > 0
                     if (counted) continue
                     // The more jealous a task was when you finished it, the more XP it brings. Breaks bring none.
-                    // The daily quest of the day you finished it brings double.
+                    // A subtask is worth what its group is worth: the group's envy decides.
+                    // The daily quest of the day you finished it brings double (for the whole group).
+                    val group = t.parentId?.let { dao.task(it) } ?: t
                     val base = EnvyEngine.xpForClosing(
-                        t.id, t.kind, t.envyBaseline, t.completedAt, history[t.listId].orEmpty(), s,
+                        group.id, t.kind, group.envyBaseline, t.completedAt, history[t.listId].orEmpty(), s,
                     )
-                    val quest = dao.questOn(t.listId, dayOf(t.completedAt ?: now)) == t.id
+                    val quest = dao.questOn(t.listId, dayOf(t.completedAt ?: now)) == group.id
                     val xp = if (quest) base * EnvyEngine.QUEST_XP_FACTOR else base
                     dao.insertCompletion(
-                        CompletionEntity(taskId = t.id, listId = t.listId, timestamp = now, kind = t.kind, xp = xp),
+                        CompletionEntity(
+                            taskId = t.id, listId = t.listId, timestamp = now, kind = t.kind, xp = xp, groupId = t.parentId,
+                        ),
                     )
                 }
+                dao.archiveSubtasksOf(archivedGroups, now)
             }
             SweepOutcome(
                 envyBefore = before.mapValues { (_, items) -> items.associate { it.id to it.envy } },
@@ -386,7 +481,8 @@ class TaskRepository(
     private suspend fun drawQuest(listId: Long, today: Long, current: Long?, onlyIfNone: Boolean): Long? = write {
         if (onlyIfNone && dao.questOn(listId, today) != null) return@write null
         val candidates = dao.active(listId)
-            .filter { it.kind == TaskKind.TASK && it.status != TaskStatus.DONE && it.archivePendingAt == null }
+            // A task with subtasks is drawn as one: the whole group is the quest.
+            .filter { it.kind == TaskKind.TASK && it.parentId == null && it.status != TaskStatus.DONE && it.archivePendingAt == null }
             .map { it.id }
         val history = dao.questsSince(listId, today - EnvyEngine.QUEST_LOCK_DAYS).map { QuestRecord(it.day, it.taskId) }
         val pick = EnvyEngine.pickQuest(candidates, history, today, current, random) ?: return@write null
@@ -425,7 +521,7 @@ class TaskRepository(
                         ),
                     )
                     // Breaks pop up somewhere in the list, a little surprise while scrolling.
-                    val others = dao.active(listId).map { it.id }.filter { it != id }
+                    val others = dao.active(listId).filter { it.parentId == null }.map { it.id }.filter { it != id }
                     val order = others.toMutableList().apply { add(random.nextInt(others.size + 1), id) }
                     applyOrder(listId, order)
                 }
@@ -478,7 +574,15 @@ class TaskRepository(
 
     suspend fun restore(taskId: Long) = write {
         val t = dao.task(taskId) ?: return@write
-        dao.updateTask(t.copy(archivedAt = null, archivePendingAt = null, position = dao.maxPosition(t.listId) + 1))
+        val parent = t.parentId?.let { dao.task(it) }
+        // A group comes back as a whole (a subtask alone brings its group along).
+        val group = parent ?: t
+        db.withTransaction {
+            if (group.archivedAt != null) {
+                dao.updateTask(group.copy(archivedAt = null, archivePendingAt = null, position = dao.maxPosition(group.listId) + 1))
+            }
+            dao.restoreSubtasksOf(group.id)
+        }
     }
 
     suspend fun clearArchive(listId: Long) = write { dao.clearArchive(listId) }
@@ -506,7 +610,19 @@ class TaskRepository(
     /** Puts [taskId] where [targetId] is now and leaves move mode. */
     suspend fun placeAt(taskId: Long, targetId: Long) {
         _placing.value = null
-        reorderWith(taskId) { ids -> EnvyEngine.moveTo(ids, taskId, targetId) }
+        val moving = dao.task(taskId) ?: return refreshWidgets()
+        val target = dao.task(targetId) ?: return refreshWidgets()
+        when {
+            // A group moves as a whole: tapping one of its subtasks means "where that group is".
+            moving.parentId == null -> {
+                val to = target.parentId ?: target.id
+                reorderWith(taskId) { ids -> EnvyEngine.moveTo(ids, taskId, to) }
+            }
+            // A subtask only moves within its own group (tapping the group's main task puts it first).
+            target.id == moving.parentId -> reorderWith(taskId) { ids -> EnvyEngine.moveToTop(ids, taskId) }
+            target.parentId == moving.parentId -> reorderWith(taskId) { ids -> EnvyEngine.moveTo(ids, taskId, targetId) }
+            else -> refreshWidgets()
+        }
     }
 
     suspend fun moveToTop(taskId: Long) = reorderWith(taskId) { ids -> EnvyEngine.moveToTop(ids, taskId) }
@@ -520,13 +636,23 @@ class TaskRepository(
         write { applyOrder(listId, ids) }
     }
 
+    /** Moves a top-level task among the top-level tasks, or a subtask among its siblings. */
     private suspend fun reorderWith(taskId: Long, transform: (List<Long>) -> List<Long>) = write {
         val t = dao.task(taskId) ?: return@write
-        applyOrder(t.listId, transform(dao.active(t.listId).map { it.id }))
+        val parent = t.parentId
+        if (parent == null) {
+            applyOrder(t.listId, transform(dao.active(t.listId).filter { it.parentId == null }.map { it.id }))
+        } else {
+            val siblings = dao.subtasks(parent)
+            val byId = siblings.associateBy { it.id }
+            val ordered = transform(siblings.map { it.id }).mapNotNull { byId[it] }
+            dao.updateTasks(ordered.mapIndexed { i, s -> s.copy(position = i) })
+        }
     }
 
+    /** Orders the list's top-level tasks; subtasks keep their place inside their group. */
     private suspend fun applyOrder(listId: Long, orderedIds: List<Long>) {
-        val byId = dao.active(listId).associateBy { it.id }
+        val byId = dao.active(listId).filter { it.parentId == null }.associateBy { it.id }
         val ordered = orderedIds.mapNotNull { byId[it] } + byId.values.filter { it.id !in orderedIds }
         dao.updateTasks(ordered.mapIndexed { i, t -> t.copy(position = i) })
     }
@@ -552,9 +678,12 @@ class TaskRepository(
         const val BREAK_GREEN = 0xFF3FA34D.toInt()
 
         fun buildItems(tasks: List<TaskEntity>, completions: List<CompletionEntity>, s: EnvySettings): List<TaskItem> {
-            val events = completions.map { Completion(it.taskId, it.timestamp, it.kind) }
-            return tasks.map { t ->
-                val envy = EnvyEngine.envyOf(t.id, t.status, t.envyBaseline, events, t.kind)
+            val events = completions.map { Completion(it.taskId, it.timestamp, it.kind, it.groupId) }
+            // Each task directly followed by its subtasks.
+            val ordered = EnvyEngine.grouped(tasks, { it.id }, { it.parentId }, { it.position })
+            return ordered.map { t ->
+                // A group has one envy, held by its main task; subtasks are never jealous themselves.
+                val envy = if (t.parentId != null) 0 else EnvyEngine.envyOf(t.id, t.status, t.envyBaseline, events, t.kind)
                 val thresholds = EnvyEngine.thresholdsFor(t.id, t.envyBaseline, s)
                 TaskItem(
                     id = t.id,
@@ -569,6 +698,8 @@ class TaskRepository(
                     completedAt = t.completedAt,
                     thresholds = thresholds,
                     kind = t.kind,
+                    parentId = t.parentId,
+                    closed = t.closedAt != null,
                 )
             }
         }

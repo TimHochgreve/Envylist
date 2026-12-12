@@ -124,4 +124,11 @@
         <item quantity="one">Nächster Reroll in %d Tag</item>
         <item quantity="other">Nächster Reroll in %d Tagen</item>
     </plurals>
+    <string name="subtasks">Unteraufgaben</string>
+    <string name="add_subtask">Unteraufgabe hinzufügen</string>
+    <string name="add_subtask_hint">Neue Unteraufgabe…</string>
+    <string name="edit_subtask">Unteraufgabe bearbeiten</string>
+    <string name="subtasks_first">Erst alle Unteraufgaben abhaken ✋</string>
+    <string name="cd_subtask_closed">Unteraufgabe abgeschlossen</string>
+    <string name="help_subtasks">Unteraufgaben (über ⋮ anlegen): Jede bringt die XP der ganzen Aufgabe und beruhigt sie ein wenig. Die Hauptaufgabe hakst du als Letztes ab</string>
 </resources>

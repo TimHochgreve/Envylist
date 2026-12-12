@@ -24,9 +24,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -48,12 +50,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.envylist.R
 import app.envylist.data.TaskEntity
 import app.envylist.domain.EnvyVoice
+import app.envylist.domain.TaskKind
 import app.envylist.domain.TaskItem
 import app.envylist.domain.TaskPalette
 import app.envylist.domain.TaskStatus
@@ -148,12 +153,18 @@ fun TaskEditorContent(
     onDismiss: () -> Unit,
     /** Widget only (the app has drag & drop): pick the task, then tap its new place in the widget. */
     onPickPlace: (() -> Unit)? = null,
+    /** The task's subtasks; shown together with [onAddSubtask] for normal top-level tasks. */
+    subtasks: List<TaskEntity> = emptyList(),
+    onAddSubtask: ((String) -> Unit)? = null,
 ) {
     var title by remember { mutableStateOf(task.title) }
     var color by remember { mutableIntStateOf(task.color) }
     var confirmDelete by remember { mutableStateOf(false) }
 
-    Text(stringResource(R.string.edit_task), style = MaterialTheme.typography.titleLarge)
+    Text(
+        stringResource(if (task.parentId != null) R.string.edit_subtask else R.string.edit_task),
+        style = MaterialTheme.typography.titleLarge,
+    )
     Spacer(Modifier.height(12.dp))
     OutlinedTextField(
         value = title,
@@ -163,6 +174,10 @@ fun TaskEditorContent(
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier.fillMaxWidth(),
     )
+    if (onAddSubtask != null && task.parentId == null && task.kind == TaskKind.TASK) {
+        Spacer(Modifier.height(12.dp))
+        SubtaskSection(subtasks, onAddSubtask)
+    }
     Spacer(Modifier.height(14.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         OutlinedButton(onClick = { onSave(title, color); onMoveTop() }, modifier = Modifier.weight(1f)) {
@@ -205,6 +220,55 @@ fun TaskEditorContent(
         Spacer(Modifier.weight(1f))
         TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         Button(onClick = { onSave(title, color); onDismiss() }) { Text(stringResource(R.string.save)) }
+    }
+}
+
+/** The subtasks a task already has, and a field to add more – one after the other, the dialog stays open. */
+@Composable
+private fun SubtaskSection(subtasks: List<TaskEntity>, onAdd: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    fun submit() {
+        if (text.isNotBlank()) {
+            onAdd(text)
+            text = ""
+        }
+    }
+    Text(stringResource(R.string.subtasks), style = MaterialTheme.typography.labelLarge)
+    subtasks.forEach { s ->
+        val done = s.status == TaskStatus.DONE
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
+            Icon(
+                painterResource(if (done) R.drawable.ic_status_done else R.drawable.ic_status_open),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                s.title,
+                maxLines = 2,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            placeholder = { Text(stringResource(R.string.add_subtask_hint)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            modifier = Modifier.weight(1f).submitOnHardwareEnter { submit() },
+        )
+        Spacer(Modifier.width(8.dp))
+        FilledIconButton(onClick = { submit() }, enabled = text.isNotBlank()) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add_subtask))
+        }
     }
 }
 

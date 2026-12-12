@@ -57,10 +57,23 @@ Add your own favourite treats and switch off any of the 4 built-in suggestions y
 
 ### Daily quest
 
-Every morning each list picks one of its open tasks at random as the **daily quest**: it gets a golden frame
+Every morning each list picks one of its open tasks at random as the **daily quest**: it gets a glowing frame
 and brings double XP. A task that was the quest won't be picked again for three days (unless the list is
 nearly empty). In the app you can reroll the quest with the round arrow at the top – you start with one reroll and get a new one
-three days after using it.
+three days after using it. If the quest has subtasks, every one of them brings double XP too.
+
+## Subtasks
+
+Big tasks can be split up: open a task's menu (⋮) and add subtasks – right away or later. They sit slightly
+indented under their task, and the task and its subtasks are one group:
+
+- **One envy for the whole group.** Subtasks are never jealous themselves; the group keeps growing jealous
+  as a whole, even when you add subtasks later.
+- **Every closed subtask brings the XP of the whole task** – a big, neglected task pays off piece by piece.
+- **Working on it calms it down:** each closed subtask takes 2 envy points off its own group, while the other
+  tasks of the list get jealous as usual.
+- Closed subtasks stay ticked off under their task. The **main task is ticked off last**, once all subtasks are
+  done; then the whole group moves to the archive together.
 
 ## Features
 
@@ -70,7 +83,7 @@ three days after using it.
 - **Three states with a tap:** open → in progress → done (struck through). ↺ resets.
 - **Close instead of delete:** finished tasks are ticked off, glow for a moment and move to the archive –
   a nice list of everything you got done. Ticked by accident? Just tap again.
-- **Multiple lists**, multi-line tasks, drag & drop sorting.
+- **Multiple lists**, multi-line tasks, **subtasks**, drag & drop sorting.
 - **More than 90 voice lines** in English and German, depending on the task's mood.
 - **Tap to learn:** every envy badge and every symbol explains itself on tap.
 - Adjustable envy speed (one setting), light and dark mode, Android themed icon.
@@ -104,7 +117,8 @@ Requires Android 8.0 or newer.
 | ✓ | done |
 | ↺ | reset (or long-press the task) |
 | ☐ | close: moves to the archive |
-| ⋮ | task menu: move, edit, delete |
+| ⋮ | task menu: move, edit, add subtasks, delete |
+| ↳ 2/5 | subtasks done out of all – the main task is ticked off last |
 | 👀 😒 😤 🤬 | envy levels – tap for details |
 | 🌿 | treat – tap when you enjoyed it |
 | 2× XP | daily quest – double XP today; the round arrow at the top of the app rerolls it |
